@@ -1,26 +1,26 @@
 {
     "version": "1.15.1",
     "date": "2026-12-15",
-    "notes": "Импорт сайта с другой CMS теперь выключен по умолчанию, и раздела нет в меню. Включить: «Настройки», вкладка «Дополнительно». После обновления импорт выключится и на сайтах, где им пользовались: перенесённые страницы открываются как раньше, а чтобы править страницы «Точной копии», включите его снова. Схема базы та же.",
+    "notes": "Исправление выпуска 1.15.0: убран незаконченный код, случайно попавший в пакет (в админке он не был виден). Главное из 1.15.0: прокси для Telegram. Если хостинг не пускает сайт к Telegram, в «Системе» можно вписать один или несколько прокси (socks5h, socks5, http, https). Сайт пробует их по порядку и берёт первый, который соединился, а если не вышло ни через один, идёт напрямую. Есть кнопка проверки, логины и пароли не показываются. Через прокси уходят заявки, оповещения и резервные копии. Схема базы та же.",
     "url": "",
     "package": "agecms-1.15.1.json.gz",
-    "sha256": "873b617710634103811fbf80bceda0af050999d3c45d828662b451d1b583b098",
-    "size": 646109,
+    "sha256": "3b721024192c8c13a2b88272fc3fae3e127954329e4281bdd587bfd95728bcae",
+    "size": 644451,
     "signature": {
         "alg": "ed25519",
         "key_id": "agecms-2026",
-        "sig": "QsqfybNbe4yYxdaw+U/q/1w5FqCpLtVhfn0PaqrbWfQ0WVsAhUALJewmw9GQCX4pSmP0UlAZwNmBPvBdgivqCQ=="
+        "sig": "iuFqxsVZrzsZ+qdD8DghExHXrQU7CCuJZGlvVuunJHSuWxL9G4rR5ulD+s+9oJQPHVHcTMi8OF5bduCNuZWtBw=="
     },
     "signatures": [
         {
             "alg": "ed25519",
             "key_id": "agecms-2026",
-            "sig": "QsqfybNbe4yYxdaw+U/q/1w5FqCpLtVhfn0PaqrbWfQ0WVsAhUALJewmw9GQCX4pSmP0UlAZwNmBPvBdgivqCQ=="
+            "sig": "iuFqxsVZrzsZ+qdD8DghExHXrQU7CCuJZGlvVuunJHSuWxL9G4rR5ulD+s+9oJQPHVHcTMi8OF5bduCNuZWtBw=="
         },
         {
             "alg": "ecdsa-p256-sha256",
             "key_id": "agecms-2026-p256",
-            "sig": "MEYCIQDSG6FRz4ecocyIutI6Y5qrp3xMktguEbmCqGuA+GUlIgIhALnwEWJxxusYklTN6TGcxuH7aH3+yMsvY3qMN8h7rCvN"
+            "sig": "MEQCIDRrC0J034NaJ192Q/IceoZD42QqWKN2ZOaQ3MB7PbwPAiBJFoALFgsaQZQUVtBWhXpNVObcTYpWdMDHrWjgWiGLIg=="
         }
     ]
 }
