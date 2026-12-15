@@ -1,26 +1,26 @@
 {
-    "version": "1.14.4",
+    "version": "1.15.0",
     "date": "2026-12-15",
-    "notes": "Единые адреса: у каждой страницы один адрес без слеша на конце, вариант со слешем ведёт на него постоянным редиректом. Админка открывается и по адресу /admin без слеша (раньше на nginx была ошибка 404). Адрес с двойным слешем в начале ведёт на саму страницу, а не на главную. Исправление безопасности: редирект со слеша больше нельзя использовать, чтобы увести посетителя на чужой сайт. Схема базы та же.",
+    "notes": "Прокси для Telegram: если хостинг не пускает сайт к Telegram, в «Системе» можно вписать один или несколько прокси (socks5h, socks5, http, https). Сайт пробует их по порядку и берёт первый, который соединился, а если не вышло ни через один, идёт напрямую. Есть кнопка проверки, логины и пароли не показываются. Через прокси уходят заявки, оповещения и резервные копии. Схема базы та же.",
     "url": "",
-    "package": "agecms-1.14.4.json.gz",
-    "sha256": "5073e47dffceaaab4b8356d41fd4d6538ded3cf65f3afbc69e3cc39279e40a21",
-    "size": 637742,
+    "package": "agecms-1.15.0.json.gz",
+    "sha256": "2489860f64cfae5bf919fe9114cf3db186ce59bcc700b8ff5239bfcd7b24233f",
+    "size": 644342,
     "signature": {
         "alg": "ed25519",
         "key_id": "agecms-2026",
-        "sig": "aDcqMy5kWVYkegMa/lWL01cL+E+Hn8bgOFzJhSwgn3UArxU35Gp/p3/ZDt2Pwg7Qapmq+O3ua8iw2XPfkwYfBQ=="
+        "sig": "RVq3/u6KmAHH9UD7KW/pRzgkoGy3bkmGfm9WEuMeQ4c5M346Mz/gHHMolrKUZVUH4BI2jGfSba2saD2HA+J6DA=="
     },
     "signatures": [
         {
             "alg": "ed25519",
             "key_id": "agecms-2026",
-            "sig": "aDcqMy5kWVYkegMa/lWL01cL+E+Hn8bgOFzJhSwgn3UArxU35Gp/p3/ZDt2Pwg7Qapmq+O3ua8iw2XPfkwYfBQ=="
+            "sig": "RVq3/u6KmAHH9UD7KW/pRzgkoGy3bkmGfm9WEuMeQ4c5M346Mz/gHHMolrKUZVUH4BI2jGfSba2saD2HA+J6DA=="
         },
         {
             "alg": "ecdsa-p256-sha256",
             "key_id": "agecms-2026-p256",
-            "sig": "MEUCIQDAvpLzV0LOWJh7fd+u2Jhjv/J+YWjFOn+SLlB5/bh7mAIgD2Vvpkj43TgsB8/KRqB2CRHQsvs7bCZ2gXFE1HojWpk="
+            "sig": "MEUCICyvGSM6NzleKQy0N/gI2irvjd86agyOr/Y0pJIXdtmgAiEAhjlsH6+GBF/RGZwwTQ6e6TTSpmjVmU9DwsR6Rlyq+gA="
         }
     ]
 }
