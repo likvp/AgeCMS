@@ -117,6 +117,9 @@ final class ModuleInstaller
             self::remove($tmp);
             throw $e instanceof AgeCMSException ? $e : new AgeCMSException($e->getMessage());
         }
+        if (!$exists && isset(SkillRegistry::OPTIONAL[$name])) {
+            self::remember($name, true); // uploaded by hand: the owner wants it now
+        }
         SkillRegistry::reset();
         $info = SkillRegistry::modules()[$name] ?? ['status' => 'blocked', 'reason' => 'not found after install', 'signed' => null];
         Logger::log($info['signed'] === null ? 'warning' : 'info', 'module.installed', ['module' => $name, 'by' => $by, 'replaced' => $exists, 'status' => $info['status'], 'signed' => $info['signed']]);
@@ -127,14 +130,27 @@ final class ModuleInstaller
     public static function setEnabled(string $name, bool $enabled, string $by): void
     {
         self::requireModule($name);
-        $disabled = array_values(array_diff((array)Config::get('modules.disabled', []), [$name]));
-        if (!$enabled) {
-            $disabled[] = $name;
-        }
-        Config::set('modules.disabled', $disabled);
-        SkillRegistry::reset();
+        self::remember($name, $enabled);
         Logger::log('info', $enabled ? 'module.enabled' : 'module.disabled', ['module' => $name, 'by' => $by]);
         Audit::record(Audit::MODULES, ($enabled ? 'Включён модуль ' : 'Выключен модуль ') . $name, $by);
+    }
+
+    /** Writes the owner's choice to the config: on, off, or null to forget it (the module is gone). */
+    private static function remember(string $name, ?bool $enabled): void
+    {
+        $lists = [];
+        foreach (['disabled' => $enabled === false, 'enabled' => $enabled === true && isset(SkillRegistry::OPTIONAL[$name])] as $list => $in) {
+            $lists[$list] = array_values(array_diff((array)Config::get('modules.' . $list, []), [$name]));
+            if ($in) {
+                $lists[$list][] = $name;
+            }
+        }
+        foreach ($lists as $list => $names) {
+            if ($names !== (array)Config::get('modules.' . $list, [])) {
+                Config::set('modules.' . $list, $names);
+            }
+        }
+        SkillRegistry::reset();
     }
 
     /** Moves the module folder to data/module-backups; its data in the database stays. */
@@ -142,8 +158,7 @@ final class ModuleInstaller
     {
         self::requireModule($name);
         $kept = self::backup($name);
-        Config::set('modules.disabled', array_values(array_diff((array)Config::get('modules.disabled', []), [$name])));
-        SkillRegistry::reset();
+        self::remember($name, null);
         Logger::log('warning', 'module.deleted', ['module' => $name, 'by' => $by, 'kept' => basename($kept)]);
         Audit::record(Audit::MODULES, "Удалён модуль {$name} (копия сохранена: " . basename($kept) . ')', $by);
         return $kept;

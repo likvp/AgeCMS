@@ -176,7 +176,9 @@ final class Router
         $headers = CopyPage::headers(CopyPage::data($doc));
         $headers['X-AgeCMS-Cache'] = 'bypass';
         if ($signedIn) {
-            $html = self::withEditButton($html, false, $path, '/admin/m/importer/copy?slug=' . rawurlencode($slug));
+            // The editor of copies is a page of the importer; while the module is off, the admin says how to switch it on.
+            $editor = CopyPage::editable() ? '/admin/m/importer/copy?slug=' : '/admin/?s=edit&slug=';
+            $html = self::withEditButton($html, false, $path, $editor . rawurlencode($slug));
             $headers['Cache-Control'] = 'private, no-store';
         } else {
             $etag = '"' . substr(sha1($html), 0, 20) . '"';

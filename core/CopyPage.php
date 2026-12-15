@@ -59,6 +59,12 @@ final class CopyPage
         return is_array($b) && count($b) === 1 && ($b[0]['type'] ?? '') === Theme::COPY_BLOCK;
     }
 
+    /** Both editors of a copy (the code and the text on the page) save through the importer, which is off until the owner needs it. */
+    public static function editable(): bool
+    {
+        return (SkillRegistry::modules()['importer']['status'] ?? '') === 'ok';
+    }
+
     /** @param array<string,mixed> $doc @return array<string,mixed> */
     public static function data(array $doc): array
     {
@@ -212,7 +218,7 @@ final class CopyPage
         $switch = !$mobile && (string)($d['copy_m_body'] ?? '') !== ''
             ? "<script>if(Math.min(window.innerWidth,(window.screen&&screen.width)||9999)<768&&location.search.indexOf('ag_view=')<0){location.replace(location.pathname+(location.search?location.search+'&':'?')+'ag_view=m'+location.hash)}</script>\n"
             : '';
-        $canEdit = ($editCsrf !== '' || $signedIn) && (Auth::actor()?->can('content.write') ?? false);
+        $canEdit = ($editCsrf !== '' || $signedIn) && self::editable() && (Auth::actor()?->can('content.write') ?? false);
         $editHead = '';
         $editTail = '';
         if ($canEdit) {

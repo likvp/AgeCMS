@@ -17,6 +17,8 @@ require_once dirname(__DIR__) . '/src/autoload.php';
  */
 final class ImporterTest extends HttpCase
 {
+    protected array $optionalModules = ['importer'];
+
     private const FX = __DIR__ . '/fixtures';
 
     private static function fx(string $file): string

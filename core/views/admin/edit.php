@@ -28,7 +28,11 @@ if (CopyPage::is($doc)):
         </div>
     </div>
     <div class="notice"><?= icon('info') ?><div>Это точная копия страницы другого сайта: она не собрана из блоков темы. Заголовок, описание для поисковиков, адрес, публикацию и код страницы правят в редакторе копии. Каждая правка попадает в историю, откатить её можно там же.</div></div>
+    <?php if (CopyPage::editable()): ?>
     <p><a class="btn primary" href="<?= h($copyEdit) ?>"><?= icon('pencil-simple') ?>Править копию</a></p>
+    <?php else: ?>
+    <div class="notice"><?= icon('gear-six') ?><div>Редактор копий входит в модуль «Импорт сайта», сейчас он не работает. На сайте страница открывается как обычно. Чтобы её править, администратор включает модуль в «<a href="<?= h(admin_url('settings', ['tab' => 'extra'])) ?>">Настройки, Дополнительно</a>».</div></div>
+    <?php endif; ?>
 <?php return; endif;
 
 $theme = $doc['theme'] !== '' ? $doc['theme'] : Theme::active();

@@ -6,11 +6,11 @@
  */
 defined('AGECMS_BOOTED') || exit;
 
-use AgeCMS\{AdminTabs, BlockEditor, Config, Mailer, Redirects, Seo, SiteSettings, Theme};
+use AgeCMS\{AdminTabs, BlockEditor, Config, Mailer, Redirects, Seo, SiteSettings, SkillRegistry, Theme};
 
 $settings = Seo::settings();
 // Everything here is the administrator's except the menus, which an editor changes too.
-$all = ['main' => 'Главное', 'menu' => 'Меню', 'header' => 'Шапка', 'footer' => 'Подвал', 'mail' => 'Почта', 'analytics' => 'Аналитика', 'site' => 'Сайт', 'redirects' => 'Редиректы'];
+$all = ['main' => 'Главное', 'menu' => 'Меню', 'header' => 'Шапка', 'footer' => 'Подвал', 'mail' => 'Почта', 'analytics' => 'Аналитика', 'site' => 'Сайт', 'redirects' => 'Редиректы', 'extra' => 'Дополнительно'];
 $tabs = $isAdmin ? $all : ['menu' => 'Меню', 'redirects' => 'Редиректы'];
 $asked = (string)($_GET['tab'] ?? '');
 $tab = AdminTabs::current($tabs, $asked);
@@ -237,4 +237,23 @@ $total = Redirects::count();
 <?php endif; ?>
 <?php endif; ?>
 </section>
+<?php elseif ($tab === 'extra'): ?>
+<?php $modules = SkillRegistry::modules(); ?>
+<?php foreach (SkillRegistry::OPTIONAL as $name => $about): $state = $modules[$name]['status'] ?? 'missing'; ?>
+<section class="panel">
+    <div class="panel-h"><h2><?= h($about['title']) ?></h2><span class="tag <?= ['ok' => 'ok', 'blocked' => 'err'][$state] ?? 'plain' ?>"><?= ['ok' => 'включён', 'blocked' => 'заблокирован', 'missing' => 'не установлен'][$state] ?? 'выключен' ?></span></div>
+    <?php if ($state === 'missing'): ?>
+    <div class="panel-b"><p class="muted"><?= h($about['about']) ?></p><p>Модуля нет на этом сайте. Архив <code>agecms-<?= h($name) ?>.zip</code> со страницы выпуска загружается в «<a href="<?= h(admin_url('system')) ?>">Системе</a>», раздел «Модули».</p></div>
+    <?php else: ?>
+    <form method="post" class="panel-b">
+        <?= admin_post_fields($csrf, 'optional_modules_save') . AdminTabs::field($tab) ?>
+        <input type="hidden" name="module" value="<?= h($name) ?>">
+        <p class="muted"><?= h($about['about']) ?></p>
+        <?php if ($state === 'blocked'): ?><p>Включён, но не работает: <?= h((string)$modules[$name]['reason']) ?></p><?php endif; ?>
+        <label class="chk"><input type="checkbox" name="enabled" value="1"<?= $state !== 'disabled' ? ' checked' : '' ?>><span>Включить</span></label>
+        <button class="btn primary" type="submit">Сохранить</button>
+    </form>
+    <?php endif; ?>
+</section>
+<?php endforeach; ?>
 <?php endif; ?>

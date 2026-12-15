@@ -16,6 +16,8 @@ require_once dirname(__DIR__) . '/src/autoload.php';
  */
 final class CopyImportTest extends HttpCase
 {
+    protected array $optionalModules = ['importer'];
+
     private const FORM = ['Content-Type' => 'application/x-www-form-urlencoded'];
     private const SENT = '/__agecms_copy__/';
 

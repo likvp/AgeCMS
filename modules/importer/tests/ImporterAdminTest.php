@@ -15,6 +15,8 @@ require_once dirname(__DIR__) . '/src/autoload.php';
  */
 final class ImporterAdminTest extends HttpCase
 {
+    protected array $optionalModules = ['importer'];
+
     private const FORM = ['Content-Type' => 'application/x-www-form-urlencoded'];
 
     /** A WordPress export with $count pages, no pictures (nothing to download). */

@@ -75,6 +75,10 @@ $needSite = static function (): void {
     SkillRegistry::boot();
     $info = SkillRegistry::modules()['importer'] ?? null;
     if ($info === null || $info['status'] !== 'ok') {
+        if (($info['status'] ?? '') === 'disabled') {
+            fwrite(STDERR, "Импорт сайта выключен. Включите его в админке: «Настройки», вкладка «Дополнительно».\n");
+            exit(1);
+        }
         fwrite(STDERR, 'Модуль importer не работает на этом сайте: ' . ($info['reason'] ?? ($info['status'] ?? 'не найден в modules/')) . "\n");
         exit(1);
     }

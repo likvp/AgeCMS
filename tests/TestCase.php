@@ -7,6 +7,8 @@ use AgeCMS\{Actor, Cache, Config, Database, EventBus, Installer, Queue, Schedule
 abstract class TestCase
 {
     public int $assertions = 0;
+    /** Optional modules (SkillRegistry::OPTIONAL) the tests of this class need switched on. @var list<string> */
+    protected array $optionalModules = [];
 
     protected function assertTrue(mixed $value, string $message = ''): void
     {
@@ -71,6 +73,10 @@ abstract class TestCase
         Installer::install($options + ['site_url' => 'https://example.test', 'site_name' => 'Test Site', 'admin_password' => 'Passw0rd-test-1', 'demo' => false]);
         // Tests never ask the real update source.
         Config::set('updates.url', '');
+        if ($this->optionalModules !== []) {
+            Config::set('modules.enabled', $this->optionalModules);
+            SkillRegistry::reset();
+        }
     }
 
     protected function admin(): Actor

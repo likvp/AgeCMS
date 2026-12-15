@@ -16,6 +16,8 @@ require_once dirname(__DIR__) . '/src/autoload.php';
  */
 final class CaptureFlowTest extends HttpCase
 {
+    protected array $optionalModules = ['importer'];
+
     /** The stand-in tool and no DNS: every test starts with this. */
     private function prepare(): void
     {

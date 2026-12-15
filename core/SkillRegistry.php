@@ -14,11 +14,20 @@ use Throwable;
  * A module without manifest.json.sig is a user module: it runs as it is ("signed" => null), the admin shows it
  * in red on every page, and config modules.allow_unsigned = false refuses such modules on a site that wants
  * only signed code. Config modules.disabled lists modules switched off in the admin.
+ * Modules of OPTIONAL come with the core but are off until the owner switches them on (config modules.enabled).
  * A verified module may also declare "routes" (ModuleRoutes), "admin" pages (ModuleAdmin) and "migrations" (ModuleMigrator) in its manifest.
  */
 final class SkillRegistry
 {
     private const EXECUTABLE = ['php', 'phtml', 'phar', 'inc', 'php5', 'php7', 'php8', 'pht', 'htaccess'];
+
+    /** Shipped modules that are needed rarely: off until they are named in config modules.enabled. Module => what the settings page says. */
+    public const OPTIONAL = [
+        'importer' => [
+            'title' => 'Импорт сайта с другой CMS',
+            'about' => 'Переносит страницы, картинки, меню и адреса со старого сайта: WordPress, Tilda, 1С-Битрикс и других. Нужен один раз, при переезде, поэтому по умолчанию выключен. После включения в меню слева появится «Импорт сайта». Перенесённые страницы остаются на сайте и после выключения.',
+        ],
+    ];
 
     /** @var array<string,array{status:string,reason:?string,manifest:?array<string,mixed>,signed:?string}>|null */
     private static ?array $modules = null;
@@ -45,11 +54,10 @@ final class SkillRegistry
             return self::$modules;
         }
         self::$modules = [];
-        $disabled = (array)Config::get('modules.disabled', []);
         foreach (glob(self::modulesDir() . '/*', GLOB_ONLYDIR) ?: [] as $dir) {
             $name = basename($dir);
             $signedFile = is_file($dir . '/manifest.json.sig');
-            if (in_array($name, $disabled, true)) {
+            if (!self::enabled($name)) {
                 self::$modules[$name] = ['status' => 'disabled', 'reason' => null, 'manifest' => null, 'signed' => null];
                 continue;
             }
@@ -70,6 +78,15 @@ final class SkillRegistry
         ModuleAdmin::validateAll(self::$modules);
         ModuleSettings::validateAll(self::$modules);
         return self::$modules;
+    }
+
+    /** Is the module switched on: an optional one only when the owner asked for it, any other unless it was switched off. */
+    public static function enabled(string $name): bool
+    {
+        if (in_array($name, (array)Config::get('modules.disabled', []), true)) {
+            return false;
+        }
+        return !isset(self::OPTIONAL[$name]) || in_array($name, (array)Config::get('modules.enabled', []), true);
     }
 
     /** Loads every verified module and lets it subscribe to events. Safe to call repeatedly. */
