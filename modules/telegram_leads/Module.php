@@ -8,12 +8,14 @@ use AgeCMS\AgeCMSException;
 use AgeCMS\Config;
 use AgeCMS\EventBus;
 use AgeCMS\Http;
+use AgeCMS\Logger;
 use AgeCMS\ModuleInterface;
 
 /**
  * Sends new leads and circuit breaker alerts to a Telegram chat.
  * The bot token and chat id live in data/config.php (secrets.telegram_bot_token, secrets.telegram_chat_id),
  * set with: php bin/config.php set secrets.telegram_bot_token <token>
+ * Optional: secrets.telegram_thread_id (topic of a group with topics); proxies are the list of TelegramProxies.
  */
 final class Module implements ModuleInterface
 {
@@ -55,12 +57,20 @@ final class Module implements ModuleInterface
             return false;
         }
         $token = (string)Config::get('secrets.telegram_bot_token');
-        $result = Http::postJson("https://api.telegram.org/bot{$token}/sendMessage", [
+        $body = [
             'chat_id' => (string)Config::get('secrets.telegram_chat_id'),
             'text' => mb_substr($text, 0, 3500),
             'disable_web_page_preview' => true,
-        ]);
+        ];
+        $thread = (int)Config::get('secrets.telegram_thread_id', 0);
+        if ($thread > 0) {
+            $body['message_thread_id'] = $thread;
+        }
+        $result = Http::postJson("https://api.telegram.org/bot{$token}/sendMessage", $body, [], 10);
         $ok = $result !== null && $result['status'] === 200;
+        if (!$ok) {
+            Logger::log('warning', 'telegram_leads.send_failed', ['status' => $result['status'] ?? null]);
+        }
         if (!$ok && $throw) {
             throw new AgeCMSException('Telegram rejected the message (HTTP ' . ($result['status'] ?? 'no response') . ')');
         }

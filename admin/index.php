@@ -6,7 +6,7 @@ declare(strict_types=1);
 // Content changes go through the same queue and the same validation as the agent API.
 require __DIR__ . '/../core/bootstrap.php';
 
-use AgeCMS\{AgeCMSException, AntiSpam, Audit, Auth, Backup, Background, Cache, CircuitBreaker, Config, Cron, Database, ForbiddenException, Installer, Mailer, Media, ModuleInstaller, Pages, Queue, Embedding, Scheduler, Security, Seo, ServerSetup, Slug, Tokens, Updater, Updates};
+use AgeCMS\{AgeCMSException, AntiSpam, Audit, Auth, Backup, Background, Cache, CircuitBreaker, Config, Cron, Database, ForbiddenException, Installer, Mailer, Media, ModuleInstaller, Pages, Queue, Embedding, Scheduler, Security, Seo, ServerSetup, SkillRegistry, Slug, TelegramProxies, Tokens, Updater, Updates};
 
 header('Cache-Control: no-store');
 foreach (require __DIR__ . '/../core/security-headers.php' as $name => $value) {
@@ -28,6 +28,7 @@ $newToken = '';
 $newPassword = null;
 $newAgent = null;
 $envResult = null;
+$proxyCheck = null;
 $recoveryCodes = null;
 $notice = '';
 $user = Auth::user();
@@ -402,6 +403,31 @@ try {
                     $flash = $parsed['sources'] === [] ? 'Показ сайта во фрейме выключен' : 'Список сайтов для фрейма сохранён';
                     $section = 'system';
                     break;
+                case 'tg_proxy_add':
+                    Security::requirePermission($actor, 'system.manage');
+                    $added = array_map([TelegramProxies::class, 'label'], TelegramProxies::add((string)($_POST['proxies'] ?? '')));
+                    Audit::record(Audit::SYSTEM, 'Прокси для Telegram: добавлены ' . implode(', ', $added));
+                    $flash = count($added) === 1 ? 'Прокси добавлен' : 'Добавлено прокси: ' . count($added);
+                    $section = 'system';
+                    break;
+                case 'tg_proxy_delete':
+                    Security::requirePermission($actor, 'system.manage');
+                    Audit::record(Audit::SYSTEM, 'Прокси для Telegram: удалён ' . TelegramProxies::remove((string)($_POST['id'] ?? '')));
+                    $flash = 'Прокси удалён';
+                    $section = 'system';
+                    break;
+                case 'tg_proxy_up':
+                    Security::requirePermission($actor, 'system.manage');
+                    Audit::record(Audit::SYSTEM, 'Прокси для Telegram: поднят выше ' . TelegramProxies::raise((string)($_POST['id'] ?? '')));
+                    $flash = 'Порядок прокси изменён';
+                    $section = 'system';
+                    break;
+                case 'tg_proxy_check':
+                    Security::requirePermission($actor, 'system.manage');
+                    $proxyCheck = TelegramProxies::check();
+                    $flash = 'Отвечают прокси: ' . count(array_filter($proxyCheck, static fn(array $r): bool => $r['ok'])) . ' из ' . count($proxyCheck);
+                    $section = 'system';
+                    break;
                 case 'task_retry':
                     Security::requirePermission($actor, 'system.manage');
                     Scheduler::retry((int)($_POST['id'] ?? 0));
@@ -457,7 +483,7 @@ try {
                     }
                     $done = ModuleInstaller::install(ModuleInstaller::filesFromZip((string)$up['tmp_name']), isset($_POST['replace']), (string)$user['username']);
                     $flash = 'Модуль ' . $done['name'] . ($done['replaced'] ? ' заменён' : ' установлен') . ': '
-                        . ($done['status'] === 'ok' ? ($done['signed'] === null ? 'работает без подписи. Проверили код и доверяете ему? Нажмите «Подписать этим сайтом» у модуля в списке выше, и красная плашка исчезнет' : 'подпись проверена') : 'заблокирован (' . $done['reason'] . ')');
+                        . ($done['status'] === 'ok' ? ($done['signed'] === null ? 'работает без подписи. Проверили код и доверяете ему? Нажмите «Подписать этим сайтом» у модуля в списке выше, и красная плашка исчезнет' : 'подпись проверена') : ($done['status'] === 'disabled' ? 'сейчас выключен' : 'заблокирован (' . $done['reason'] . ')'));
                     $section = 'system';
                     break;
                 case 'module_enable':
@@ -466,6 +492,21 @@ try {
                     ModuleInstaller::setEnabled((string)($_POST['module'] ?? ''), $action === 'module_enable', (string)$user['username']);
                     $flash = 'Модуль ' . ($_POST['module'] ?? '') . ($action === 'module_enable' ? ' включён' : ' выключен');
                     $section = 'system';
+                    break;
+                case 'optional_modules_save':
+                    Security::requirePermission($actor, 'system.manage');
+                    $module = (string)($_POST['module'] ?? '');
+                    if (!isset(SkillRegistry::OPTIONAL[$module])) {
+                        throw new AgeCMSException('Такой возможности нет');
+                    }
+                    $on = isset($_POST['enabled']);
+                    if ($on === SkillRegistry::enabled($module)) {
+                        $flash = 'Без изменений';
+                    } else {
+                        ModuleInstaller::setEnabled($module, $on, (string)$user['username']);
+                        $flash = '«' . SkillRegistry::OPTIONAL[$module]['title'] . '»: ' . ($on ? 'включено, раздел появился в меню' : 'выключено, раздел убран из меню');
+                    }
+                    $section = 'settings';
                     break;
                 case 'module_delete':
                     Security::requirePermission($actor, 'system.manage');
@@ -854,7 +895,7 @@ if ($user === null) {
     $csrf = Auth::csrf();
     $isAdmin = Security::can($user['role'], 'system.manage');
     $canWrite = Security::can($user['role'], 'content.write');
-    admin_view('layout', compact('user', 'csrf', 'isAdmin', 'canWrite', 'section', 'flash', 'error', 'newToken', 'newPassword', 'newAgent', 'envResult', 'recoveryCodes', 'adminModule', 'moduleReply'));
+    admin_view('layout', compact('user', 'csrf', 'isAdmin', 'canWrite', 'section', 'flash', 'error', 'newToken', 'newPassword', 'newAgent', 'envResult', 'proxyCheck', 'recoveryCodes', 'adminModule', 'moduleReply'));
 }
 ?>
 <div class="toasts" id="toasts" role="status" aria-live="polite"></div>

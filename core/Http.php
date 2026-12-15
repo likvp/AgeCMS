@@ -171,6 +171,22 @@ final class Http
     }
 
     /**
+     * Asks an address through one proxy and tells whether it answered: the check button of the admin.
+     *
+     * @return array{ok:bool,ms:int,error:string}
+     */
+    public static function probe(string $url, string $proxy, int $timeout = 8): array
+    {
+        $target = self::guard($url);
+        if ($target === null || !function_exists('curl_init')) {
+            return ['ok' => false, 'ms' => 0, 'error' => 'the address is refused or cURL is missing'];
+        }
+        $start = microtime(true);
+        $r = self::attempt($target, 'GET', null, [], $timeout, 65536, false, $proxy);
+        return ['ok' => $r['ok'] && $r['status'] > 0, 'ms' => (int)round((microtime(true) - $start) * 1000), 'error' => $r['error']];
+    }
+
+    /**
      * @param string|array<string,mixed>|null $payload
      * @param list<string> $headers
      * @return array{status:int,body:string,location:string}|null
@@ -182,14 +198,39 @@ final class Http
             Logger::log('warning', 'http.refused', ['host' => (string)parse_url($url, PHP_URL_HOST)]);
             return null;
         }
+        foreach ([...TelegramProxies::forHost($target['host']), null] as $proxy) {
+            $r = self::attempt($target, $method, $payload, $headers, $timeout, $maxBytes, $allowHttp, $proxy);
+            if ($r['ok']) {
+                return ['status' => $r['status'], 'body' => $r['body'], 'location' => $r['location']];
+            }
+            if ($proxy !== null) {
+                Logger::log('warning', 'http.proxy_failed', ['proxy' => TelegramProxies::label($proxy), 'error' => $r['error']]);
+            }
+            if ($r['sent']) {
+                return null; // the request may have arrived: another try could deliver a message twice
+            }
+        }
+        return null;
+    }
+
+    /**
+     * One try, directly or through a proxy. "sent" is false while the connection was not ready, so nothing could arrive.
+     *
+     * @param array{host:string,port:int,ip:string,url:string} $target
+     * @param string|array<string,mixed>|null $payload
+     * @param list<string> $headers
+     * @return array{ok:bool,sent:bool,error:string,status:int,body:string,location:string}
+     */
+    private static function attempt(array $target, string $method, string|array|null $payload, array $headers, int $timeout, int $maxBytes, bool $allowHttp, ?string $proxy): array
+    {
         $body = '';
         $location = '';
-        $ch = curl_init($url);
+        $ch = curl_init($target['url']);
         curl_setopt_array($ch, [
             CURLOPT_CUSTOMREQUEST => $method,
             CURLOPT_HTTPHEADER => $headers,
-            CURLOPT_TIMEOUT => $timeout,
-            CURLOPT_CONNECTTIMEOUT => min(3, $timeout),
+            CURLOPT_TIMEOUT => $proxy === null ? $timeout : max($timeout, 8),
+            CURLOPT_CONNECTTIMEOUT => $proxy === null ? min(3, $timeout) : 5,
             CURLOPT_FOLLOWLOCATION => false,
             CURLOPT_PROTOCOLS => $allowHttp ? CURLPROTO_HTTPS | CURLPROTO_HTTP : CURLPROTO_HTTPS,
             CURLOPT_HEADERFUNCTION => static function ($ch, string $line) use (&$location): int {
@@ -208,8 +249,17 @@ final class Http
         if ($payload !== null) {
             curl_setopt($ch, CURLOPT_POSTFIELDS, $payload);
         }
-        $ok = curl_exec($ch);
-        $status = (int)curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
-        return $ok === false ? null : ['status' => $status, 'body' => $body, 'location' => $location];
+        if ($proxy !== null) {
+            curl_setopt($ch, CURLOPT_PROXY, $proxy);
+        }
+        $ok = curl_exec($ch) !== false;
+        return [
+            'ok' => $ok,
+            'sent' => $ok || (float)curl_getinfo($ch, CURLINFO_APPCONNECT_TIME) > 0.0 || $allowHttp,
+            'error' => $ok ? '' : curl_error($ch),
+            'status' => (int)curl_getinfo($ch, CURLINFO_RESPONSE_CODE),
+            'body' => $body,
+            'location' => $location,
+        ];
     }
 }

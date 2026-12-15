@@ -118,6 +118,12 @@ code { background: var(--hover); padding: 0.1em 0.4em; border-radius: var(--r-sm
 .media-file { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; font-size: 0.82rem; color: var(--muted); }
 .media-file input { max-width: 100%; font: inherit; color: var(--text); }
 .actions-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+/* Ordered list of entries with buttons (proxies): one line on a desktop, buttons under the text on a phone. */
+.plist { list-style: none; margin: 0 0 18px; padding: 0; border: 1px solid var(--line); border-radius: 10px; }
+.plist > li { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; padding: 12px 14px; }
+.plist > li + li { border-top: 1px solid var(--line); }
+.plist .grow { flex: 1 1 220px; min-width: 0; overflow-wrap: anywhere; }
+.plist .grow p { margin: 4px 0 0; }
 
 @media (max-width: 880px) {
     /* Строки по содержимому: иначе сетка высотой в экран делит лишнее место между шапкой и страницей, и шапка с меню раздувается. */

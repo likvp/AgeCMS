@@ -3,6 +3,7 @@
  * @var string $csrf
  * @var bool $isAdmin
  * @var array<string,mixed>|null $envResult
+ * @var array<string,array{ok:bool,ms:int,error:string}>|null $proxyCheck
  */
 defined('AGECMS_BOOTED') || exit;
 
@@ -88,6 +89,8 @@ $envInstallable = array_filter($envMissing, static fn(array $c): bool => \AgeCMS
 </section>
 
 <?php if ($isAdmin) { require __DIR__ . '/scheduler.php'; } ?>
+
+<?php if ($isAdmin) { require __DIR__ . '/telegram_proxies.php'; } ?>
 
 <?php if ($isAdmin): $frameNow = \AgeCMS\Embedding::sources(); $frameTg = \AgeCMS\Embedding::PRESETS['telegram']; if (array_diff($frameTg, $frameNow) === []) { $frameNow = array_merge(['telegram'], array_diff($frameNow, $frameTg)); } ?>
 <section class="panel">

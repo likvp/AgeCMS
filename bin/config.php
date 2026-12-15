@@ -39,6 +39,17 @@ switch ($args[0] ?? '') {
             echo "Saved: " . ($parsed['sources'] === [] ? '(nobody)' : implode(' ', $parsed['sources'])) . "\n";
             break;
         }
+        if ($args[1] === AgeCMS\TelegramProxies::KEY) {
+            $parsed = AgeCMS\TelegramProxies::parse(json_last_error() === JSON_ERROR_NONE ? $decoded : $args[2]);
+            if ($parsed['invalid'] !== []) {
+                fwrite(STDERR, 'Not accepted: ' . count($parsed['invalid']) . " of the entries. Use socks5h://user:password@host:port or host:port:user:password\n");
+                exit(1);
+            }
+            AgeCMS\TelegramProxies::save($parsed['proxies']);
+            AgeCMS\Audit::record(AgeCMS\Audit::SYSTEM, 'Изменены прокси для Telegram из консоли');
+            echo 'Saved: ' . ($parsed['proxies'] === [] ? '(none)' : implode(' ', array_map([AgeCMS\TelegramProxies::class, 'label'], $parsed['proxies']))) . "\n";
+            break;
+        }
         Config::set($args[1], json_last_error() === JSON_ERROR_NONE ? $decoded : $args[2]);
         AgeCMS\Audit::record(AgeCMS\Audit::SYSTEM, "Изменена настройка {$args[1]} из консоли");
         echo "Saved.\n";
