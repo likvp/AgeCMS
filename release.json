@@ -1,26 +1,26 @@
 {
-    "version": "1.14.3",
-    "date": "2026-11-26",
-    "notes": "Таблицы в админке сортируются нажатием на заголовок, в разделах ядра и на страницах модулей: по возрастанию, по убыванию, исходный порядок. Даты, суммы и размеры сравниваются по значению, строки «Итого» остаются внизу, на телефоне, где модуль прячет шапку, появляется список «Сортировать». Модулям менять ничего не нужно, если у таблицы есть шапка. У списка по страницам сортируется открытая страница. Схема базы та же.",
+    "version": "1.14.4",
+    "date": "2026-12-15",
+    "notes": "Единые адреса: у каждой страницы один адрес без слеша на конце, вариант со слешем ведёт на него постоянным редиректом. Админка открывается и по адресу /admin без слеша (раньше на nginx была ошибка 404). Адрес с двойным слешем в начале ведёт на саму страницу, а не на главную. Исправление безопасности: редирект со слеша больше нельзя использовать, чтобы увести посетителя на чужой сайт. Схема базы та же.",
     "url": "",
-    "package": "agecms-1.14.3.json.gz",
-    "sha256": "1c88af7c625dd9496464e8534d4b478eb91e0da137b4212e291a8c5d5197cda7",
-    "size": 637258,
+    "package": "agecms-1.14.4.json.gz",
+    "sha256": "5073e47dffceaaab4b8356d41fd4d6538ded3cf65f3afbc69e3cc39279e40a21",
+    "size": 637742,
     "signature": {
         "alg": "ed25519",
         "key_id": "agecms-2026",
-        "sig": "lN/UJcEJ/mrdCXbtDWhJPjupbvx2yG5HG6osnXaAVZSnXkpD21KZaxbM+zLz/kngBwqZLhYlwtqylyaNXUq/Dg=="
+        "sig": "aDcqMy5kWVYkegMa/lWL01cL+E+Hn8bgOFzJhSwgn3UArxU35Gp/p3/ZDt2Pwg7Qapmq+O3ua8iw2XPfkwYfBQ=="
     },
     "signatures": [
         {
             "alg": "ed25519",
             "key_id": "agecms-2026",
-            "sig": "lN/UJcEJ/mrdCXbtDWhJPjupbvx2yG5HG6osnXaAVZSnXkpD21KZaxbM+zLz/kngBwqZLhYlwtqylyaNXUq/Dg=="
+            "sig": "aDcqMy5kWVYkegMa/lWL01cL+E+Hn8bgOFzJhSwgn3UArxU35Gp/p3/ZDt2Pwg7Qapmq+O3ua8iw2XPfkwYfBQ=="
         },
         {
             "alg": "ecdsa-p256-sha256",
             "key_id": "agecms-2026-p256",
-            "sig": "MEQCIGYLv+MAHJLcmf3Lix74tMVkzVFULbw2OTsvNxjyUr4YAiBSkPFmS3iTXXieHz3DT1eeEj1vqbM/qeLln0waPwN+Ow=="
+            "sig": "MEUCIQDAvpLzV0LOWJh7fd+u2Jhjv/J+YWjFOn+SLlB5/bh7mAIgD2Vvpkj43TgsB8/KRqB2CRHQsvs7bCZ2gXFE1HojWpk="
         }
     ]
 }
