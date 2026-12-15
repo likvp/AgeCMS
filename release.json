@@ -1,26 +1,26 @@
 {
-    "version": "1.15.0",
+    "version": "1.15.1",
     "date": "2026-12-15",
-    "notes": "Прокси для Telegram: если хостинг не пускает сайт к Telegram, в «Системе» можно вписать один или несколько прокси (socks5h, socks5, http, https). Сайт пробует их по порядку и берёт первый, который соединился, а если не вышло ни через один, идёт напрямую. Есть кнопка проверки, логины и пароли не показываются. Через прокси уходят заявки, оповещения и резервные копии. Схема базы та же.",
+    "notes": "Импорт сайта с другой CMS теперь выключен по умолчанию, и раздела нет в меню. Включить: «Настройки», вкладка «Дополнительно». После обновления импорт выключится и на сайтах, где им пользовались: перенесённые страницы открываются как раньше, а чтобы править страницы «Точной копии», включите его снова. Схема базы та же.",
     "url": "",
-    "package": "agecms-1.15.0.json.gz",
-    "sha256": "2489860f64cfae5bf919fe9114cf3db186ce59bcc700b8ff5239bfcd7b24233f",
-    "size": 644342,
+    "package": "agecms-1.15.1.json.gz",
+    "sha256": "873b617710634103811fbf80bceda0af050999d3c45d828662b451d1b583b098",
+    "size": 646109,
     "signature": {
         "alg": "ed25519",
         "key_id": "agecms-2026",
-        "sig": "RVq3/u6KmAHH9UD7KW/pRzgkoGy3bkmGfm9WEuMeQ4c5M346Mz/gHHMolrKUZVUH4BI2jGfSba2saD2HA+J6DA=="
+        "sig": "QsqfybNbe4yYxdaw+U/q/1w5FqCpLtVhfn0PaqrbWfQ0WVsAhUALJewmw9GQCX4pSmP0UlAZwNmBPvBdgivqCQ=="
     },
     "signatures": [
         {
             "alg": "ed25519",
             "key_id": "agecms-2026",
-            "sig": "RVq3/u6KmAHH9UD7KW/pRzgkoGy3bkmGfm9WEuMeQ4c5M346Mz/gHHMolrKUZVUH4BI2jGfSba2saD2HA+J6DA=="
+            "sig": "QsqfybNbe4yYxdaw+U/q/1w5FqCpLtVhfn0PaqrbWfQ0WVsAhUALJewmw9GQCX4pSmP0UlAZwNmBPvBdgivqCQ=="
         },
         {
             "alg": "ecdsa-p256-sha256",
             "key_id": "agecms-2026-p256",
-            "sig": "MEUCICyvGSM6NzleKQy0N/gI2irvjd86agyOr/Y0pJIXdtmgAiEAhjlsH6+GBF/RGZwwTQ6e6TTSpmjVmU9DwsR6Rlyq+gA="
+            "sig": "MEYCIQDSG6FRz4ecocyIutI6Y5qrp3xMktguEbmCqGuA+GUlIgIhALnwEWJxxusYklTN6TGcxuH7aH3+yMsvY3qMN8h7rCvN"
         }
     ]
 }
