@@ -52,13 +52,24 @@ final class Router
     private static function route(): void
     {
         $method = (string)($_SERVER['REQUEST_METHOD'] ?? 'GET');
-        $path = rawurldecode((string)parse_url((string)($_SERVER['REQUEST_URI'] ?? '/'), PHP_URL_PATH));
+        $uri = (string)($_SERVER['REQUEST_URI'] ?? '/');
+        // "//catalog" is the page /catalog; read as it is, it would mean another host.
+        if (in_array($method, ['GET', 'HEAD'], true) && preg_match('~^[/\\\\]{2,}~', $uri) === 1) {
+            self::redirect('/' . ltrim($uri, '/\\'));
+        }
+        $rawPath = (string)parse_url($uri, PHP_URL_PATH);
+        $path = rawurldecode($rawPath);
         if ($path === '' || $path[0] !== '/' || str_contains($path, "\0") || !mb_check_encoding($path, 'UTF-8')) {
             self::send(400, 'text/plain; charset=utf-8', "Bad request\n");
         }
 
         if (str_starts_with($path, ModuleAdmin::PREFIX)) {
             ModuleAdmin::serve($method, $path);
+        }
+        // The sign-in page lives at /admin/. A web server without its own rule for that address brings the request here.
+        if ($path === '/admin/') {
+            require AGECMS_ROOT . '/admin/index.php';
+            exit;
         }
 
         if ($method === 'POST') {
@@ -95,9 +106,14 @@ final class Router
                 self::search();
         }
 
+        // One address for every page: without a slash at the end. Only the admin panel is a folder, /admin/.
         $query = (string)($_SERVER['QUERY_STRING'] ?? '');
+        if ($path === '/admin') {
+            self::redirect('/admin/' . ($query !== '' ? '?' . $query : ''));
+        }
         if ($path === '/index' || ($path !== '/' && str_ends_with($path, '/'))) {
-            $target = $path === '/index' ? '/' : rtrim($path, '/');
+            // The address stays percent-encoded: decoded, "/%2Fevil.com/" would become "//evil.com", a redirect to another site.
+            $target = $path === '/index' ? '/' : '/' . ltrim((string)preg_replace('~(?:/|%2F)+$~i', '', $rawPath), '/\\');
             // An address of the old site with a slash at the end goes to its new page in one step.
             if ($path !== '/index' && ($to = Redirects::target($target, $query)) !== null) {
                 self::redirect($to);

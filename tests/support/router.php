@@ -4,7 +4,8 @@ declare(strict_types=1);
 // Router script for `php -S` in tests and benchmarks: mimics the rewrite rules of .htaccess.
 $root = dirname(__DIR__, 2);
 $path = rawurldecode((string)parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH));
-if ($path === '/admin' || $path === '/admin/') {
+// Only with the slash, as in nginx.vhost.example: /admin without it is the business of core/Router.php.
+if ($path === '/admin/') {
     $path = '/admin/index.php';
 }
 if (preg_match('~^/admin/(index|api|mcp|install|upload)\.php$~', $path) === 1) {

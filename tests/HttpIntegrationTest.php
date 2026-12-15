@@ -39,6 +39,23 @@ final class HttpIntegrationTest extends HttpCase
         $this->assertSame(200, $this->http('GET', '/about')['status']);
         $this->assertSame(['status' => 301, 'to' => '/about'], ['status' => ($r = $this->http('GET', '/about/'))['status'], 'to' => $r['headers']['location']]);
         $this->assertSame('/', $this->http('GET', '/index')['headers']['location']);
+        foreach ([
+            '/about/?a=1&b=%2F' => '/about?a=1&b=%2F',
+            '/about//' => '/about',
+            '/sitemap.xml/' => '/sitemap.xml',
+            '/%D0%BE-%D0%BD%D0%B0%D1%81/' => '/%D0%BE-%D0%BD%D0%B0%D1%81',
+            '/admin' => '/admin/',
+            '/admin?s=pages' => '/admin/?s=pages',
+            '//about' => '/about',
+            '//about/' => '/about/',
+            '/%2Fevil.example/' => '/%2Fevil.example',
+            '/%5Cevil.example/' => '/%5Cevil.example',
+            '/about%2F' => '/about',
+        ] as $from => $to) {
+            $r = $this->http('GET', $from);
+            $this->assertSame([301, $to], [$r['status'], $r['headers']['location'] ?? ''], $from);
+        }
+        $this->assertSame(200, $this->http('GET', '/admin/')['status']);
 
         $missing = $this->http('GET', '/no-such-page');
         $this->assertSame(404, $missing['status']);

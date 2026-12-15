@@ -2,8 +2,9 @@
 declare(strict_types=1);
 
 // Level 3 of the shadow cache: if a rendered copy of the page exists, send it without loading the framework.
+// "//about/" is left to the router: parsed here it would name a host and show the home page.
 // Web servers normally answer from assets/cache/ before PHP starts (see .htaccess, nginx.vhost.example).
-if (($_SERVER['REQUEST_METHOD'] ?? '') === 'GET' && ($_SERVER['QUERY_STRING'] ?? '') === '' && !isset($_COOKIE['agecms_admin'])) {
+if (($_SERVER['REQUEST_METHOD'] ?? '') === 'GET' && ($_SERVER['QUERY_STRING'] ?? '') === '' && !isset($_COOKIE['agecms_admin']) && !str_starts_with($_SERVER['REQUEST_URI'] ?? '/', '//')) {
     $raw = rawurldecode((string)parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH));
     $slug = $raw === '/' ? 'index' : substr($raw, 1);
     if (preg_match('~^[a-z0-9][a-z0-9_/-]*$~', $slug) === 1 && !str_contains($slug, '//') && !str_ends_with($slug, '/') && ($slug !== 'index' || $raw === '/') && is_file($file = (getenv('AGECMS_CACHE_DIR') ?: __DIR__ . '/assets/cache') . '/' . $slug . '.html')) {
