@@ -12,6 +12,7 @@ use Throwable;
  *   "upload": {"kinds": ["image"], "max_kb": 8192, "max_files": 8}   a POST address that takes pictures (multipart/form-data)
  *   "embed": true                                                       a page that the sites of security.frame_ancestors may show in a frame (a public address is open without it)
  *   "api": true, "headers": ["authorization"], "max_body_kb": 256       an address for programs: no form token, JSON only, no cookies
+ *   "api": true, "raw": true, "max_body_kb": 8192                        the same for old protocols (1C, price feeds): the body arrives as it was sent, text and XML may be answered
  * Only modules with a verified signature get routes. A route that is malformed, uses an address the core or a page
  * already owns, or collides with a route of another module blocks the whole module when the registry loads it.
  */
@@ -28,10 +29,13 @@ final class ModuleRoutes
     /** Largest JSON body of an API route in KB (the default is 256) and the largest max_kb of a picture on a route. */
     public const API_BODY_MAX_KB = 1024;
     public const API_BODY_DEFAULT_KB = 256;
+    /** A raw route takes files in the body (1C sends the catalogue and the photos one after another): a larger body and more requests. */
+    public const RAW_BODY_MAX_KB = 16384;
+    public const RAW_RATE_MAX = 6000;
 
     /**
      * @param array<string,mixed> $manifest
-     * @return list<array{module:string,path:string,segments:list<string>,methods:list<string>,rate:array{limit:int,window:int},cache:string,max_age:int,indexable:bool,api:bool,embed:bool,headers:list<string>,max_body_kb:int,upload:?array{kinds:list<string>,max_kb:int,max_files:int}}>
+     * @return list<array{module:string,path:string,segments:list<string>,methods:list<string>,rate:array{limit:int,window:int},cache:string,max_age:int,indexable:bool,api:bool,raw:bool,embed:bool,headers:list<string>,max_body_kb:int,upload:?array{kinds:list<string>,max_kb:int,max_files:int}}>
      */
     public static function parse(string $module, array $manifest): array
     {
@@ -42,7 +46,7 @@ final class ModuleRoutes
         $routes = [];
         $seen = [];
         foreach ($declared as $i => $route) {
-            if (!is_array($route) || array_diff(array_keys($route), ['path', 'methods', 'rate', 'cache', 'max_age', 'indexable', 'upload', 'api', 'headers', 'max_body_kb', 'embed']) !== []) {
+            if (!is_array($route) || array_diff(array_keys($route), ['path', 'methods', 'rate', 'cache', 'max_age', 'indexable', 'upload', 'api', 'raw', 'headers', 'max_body_kb', 'embed']) !== []) {
                 throw new AgeCMSException("routes[{$i}]: unknown or missing fields");
             }
             $path = $route['path'] ?? null;
@@ -82,12 +86,17 @@ final class ModuleRoutes
             }
             $methods = array_values($methods);
 
+            $raw = $route['raw'] ?? false;
+            if (!is_bool($raw) || ($raw && ($route['api'] ?? false) !== true)) {
+                throw new AgeCMSException("routes[{$i}]: raw is true or false and only goes with an api route");
+            }
+            $rateMax = $raw ? self::RAW_RATE_MAX : 600;
             $rate = $route['rate'] ?? null;
             if ($rate === null) {
                 $rate = in_array('POST', $methods, true) ? ['limit' => 10, 'window' => 60] : ['limit' => 120, 'window' => 60];
             } elseif (!is_array($rate) || array_keys($rate) !== ['limit', 'window'] || !is_int($rate['limit']) || !is_int($rate['window'])
-                || $rate['limit'] < 1 || $rate['limit'] > 600 || $rate['window'] < 10 || $rate['window'] > 3600) {
-                throw new AgeCMSException("routes[{$i}]: rate needs limit 1..600 and window 10..3600");
+                || $rate['limit'] < 1 || $rate['limit'] > $rateMax || $rate['window'] < 10 || $rate['window'] > 3600) {
+                throw new AgeCMSException("routes[{$i}]: rate needs limit 1..{$rateMax} and window 10..3600");
             }
 
             $cache = $route['cache'] ?? 'private';
@@ -129,10 +138,14 @@ final class ModuleRoutes
                 throw new AgeCMSException("routes[{$i}]: headers only go with an api route");
             }
             $maxBody = $route['max_body_kb'] ?? self::API_BODY_DEFAULT_KB;
-            if (!is_int($maxBody) || $maxBody < 1 || $maxBody > self::API_BODY_MAX_KB || (isset($route['max_body_kb']) && !$api)) {
-                throw new AgeCMSException("routes[{$i}]: max_body_kb is 1.." . self::API_BODY_MAX_KB . ' and only goes with an api route');
+            $bodyMax = $raw ? self::RAW_BODY_MAX_KB : self::API_BODY_MAX_KB;
+            if (!is_int($maxBody) || $maxBody < 1 || $maxBody > $bodyMax || (isset($route['max_body_kb']) && !$api)) {
+                throw new AgeCMSException("routes[{$i}]: max_body_kb is 1.." . $bodyMax . ' and only goes with an api route');
             }
             $upload = null;
+            if ($raw && isset($route['upload'])) {
+                throw new AgeCMSException("routes[{$i}]: a raw route reads the body itself, upload does not go with it");
+            }
             if (isset($route['upload'])) {
                 $u = $route['upload'];
                 $kinds = is_array($u) ? ($u['kinds'] ?? null) : null;
@@ -151,7 +164,7 @@ final class ModuleRoutes
                 'module' => $module, 'path' => $path, 'segments' => $segments, 'methods' => $methods,
                 'rate' => ['limit' => (int)$rate['limit'], 'window' => (int)$rate['window']],
                 'cache' => $cache, 'max_age' => $cache === 'public' ? (int)$maxAge : 0, 'indexable' => $indexable,
-                'api' => $api, 'embed' => $embed, 'headers' => array_values($headers), 'max_body_kb' => (int)$maxBody, 'upload' => $upload,
+                'api' => $api, 'raw' => $raw, 'embed' => $embed, 'headers' => array_values($headers), 'max_body_kb' => (int)$maxBody, 'upload' => $upload,
             ];
         }
         return $routes;
@@ -194,7 +207,7 @@ final class ModuleRoutes
         }
     }
 
-    /** @return list<array{module:string,path:string,segments:list<string>,methods:list<string>,rate:array{limit:int,window:int},cache:string,max_age:int,indexable:bool,api:bool,embed:bool,headers:list<string>,max_body_kb:int,upload:?array{kinds:list<string>,max_kb:int,max_files:int}}> */
+    /** @return list<array{module:string,path:string,segments:list<string>,methods:list<string>,rate:array{limit:int,window:int},cache:string,max_age:int,indexable:bool,api:bool,raw:bool,embed:bool,headers:list<string>,max_body_kb:int,upload:?array{kinds:list<string>,max_kb:int,max_files:int}}> */
     public static function all(): array
     {
         $out = [];

@@ -151,6 +151,27 @@ final class Http
         }
     }
 
+    /**
+     * A request to an API of another service: any method, your own headers (a key, a token), a ready body. https only, public
+     * addresses only, no redirects. A compressed answer is unpacked ("Accept-Encoding: gzip" is always sent, some services insist).
+     *
+     *   Http::send('GET', 'https://api.example.com/v1/orders/5', ['Authorization: Bearer ' . $key]);
+     *   Http::send('POST', $url, ['Content-Type: application/json', 'Authorization: Basic ' . $pair], json_encode($data), 10);
+     *
+     * @param list<string> $headers "Name: value", a line break in one refuses the request
+     * @return array{status:int,body:string}|null null when the address is refused or there was no answer: then it is unknown
+     *                                            whether the service did the work, so send the same idempotency key again
+     */
+    public static function send(string $method, string $url, array $headers = [], ?string $body = null, int $timeout = 10, int $maxBytes = 10485760): ?array
+    {
+        if (!in_array($method, ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'], true) || preg_grep('/[\r\n\0]/', $headers) !== []) {
+            Logger::log('warning', 'http.refused', ['host' => (string)parse_url($url, PHP_URL_HOST)]);
+            return null;
+        }
+        $r = self::request($url, $method, $body, $headers, $timeout, $maxBytes, false, true);
+        return $r === null ? null : ['status' => $r['status'], 'body' => $r['body']];
+    }
+
     /** Absolute address of a Location header relative to the address that answered with it. */
     public static function resolve(string $base, string $location): string
     {
@@ -191,7 +212,7 @@ final class Http
      * @param list<string> $headers
      * @return array{status:int,body:string,location:string}|null
      */
-    private static function request(string $url, string $method, string|array|null $payload, array $headers, int $timeout, int $maxBytes, bool $allowHttp = false): ?array
+    private static function request(string $url, string $method, string|array|null $payload, array $headers, int $timeout, int $maxBytes, bool $allowHttp = false, bool $gzip = false): ?array
     {
         $target = self::guard($url, $allowHttp);
         if ($target === null || !function_exists('curl_init')) {
@@ -199,7 +220,7 @@ final class Http
             return null;
         }
         foreach ([...TelegramProxies::forHost($target['host']), null] as $proxy) {
-            $r = self::attempt($target, $method, $payload, $headers, $timeout, $maxBytes, $allowHttp, $proxy);
+            $r = self::attempt($target, $method, $payload, $headers, $timeout, $maxBytes, $allowHttp, $proxy, $gzip);
             if ($r['ok']) {
                 return ['status' => $r['status'], 'body' => $r['body'], 'location' => $r['location']];
             }
@@ -221,7 +242,7 @@ final class Http
      * @param list<string> $headers
      * @return array{ok:bool,sent:bool,error:string,status:int,body:string,location:string}
      */
-    private static function attempt(array $target, string $method, string|array|null $payload, array $headers, int $timeout, int $maxBytes, bool $allowHttp, ?string $proxy): array
+    private static function attempt(array $target, string $method, string|array|null $payload, array $headers, int $timeout, int $maxBytes, bool $allowHttp, ?string $proxy, bool $gzip = false): array
     {
         $body = '';
         $location = '';
@@ -248,6 +269,9 @@ final class Http
         ]);
         if ($payload !== null) {
             curl_setopt($ch, CURLOPT_POSTFIELDS, $payload);
+        }
+        if ($gzip) {
+            curl_setopt($ch, CURLOPT_ENCODING, 'gzip'); // $maxBytes counts unpacked bytes
         }
         if ($proxy !== null) {
             curl_setopt($ch, CURLOPT_PROXY, $proxy);

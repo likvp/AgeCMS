@@ -270,7 +270,8 @@ final class Router
      * Answers an address that a module owns. The core does the work that must not be left to a module: the request
      * limit, the same-site and form-token checks for POST, the security headers, the cache policy and the error page.
      * An address declared "api" is for programs (a Telegram webhook, a mobile app): no form token and no cookies, the headers
-     * the manifest names, a JSON body, and every answer, errors of the core included, is JSON. An address declared "upload"
+     * the manifest names, a JSON body, and every answer, errors of the core included, is JSON. With "raw" the module gets the body
+     * as it was sent and its own cookies (1C keeps the session of an exchange in one) and may answer with text or XML. An address declared "upload"
      * takes pictures: the core checks them before the module is called and keeps none of them unless the module saves it.
      *
      * @param array{route:?array<string,mixed>,params:array<string,string>,allow:list<string>,api?:bool} $hit
@@ -294,13 +295,18 @@ final class Router
         }
 
         $body = [];
+        $raw = '';
         $uploads = [];
         if ($post) {
             if ($api) {
                 if (self::foreignOrigin() || ($_SERVER['HTTP_SEC_FETCH_SITE'] ?? '') === 'cross-site') {
                     self::apiError(403);
                 }
-                $body = self::apiInput($route);
+                if ($route['raw']) {
+                    $raw = self::rawInput($route);
+                } else {
+                    $body = self::apiInput($route);
+                }
             } else {
                 self::sameSiteOnly();
                 if (($_SERVER['HTTP_SEC_FETCH_SITE'] ?? '') === 'cross-site') {
@@ -331,7 +337,7 @@ final class Router
             $module = SkillRegistry::routed($name);
             $request = new ModuleRequest(
                 $name, $method === 'HEAD' ? 'GET' : $method, $path, $hit['params'], $_GET, $body, $ip,
-                $api ? [] : self::moduleCookies($name), $uploads, false, $api ? self::requestHeaders($route['headers']) : [],
+                $api && !$route['raw'] ? [] : self::moduleCookies($name), $uploads, false, $api ? self::requestHeaders($route['headers']) : [], $raw,
             );
             $response = $module->handle($request);
         } catch (NotFoundException) {
@@ -351,8 +357,8 @@ final class Router
             Logger::log('error', 'module.route_failed', ['module' => $name, 'path' => $path, 'error' => 'handle() did not return a ModuleResponse']);
             self::moduleFail($route, 500, 'Ошибка', '<section class="section"><div class="container narrow"><h1>Что-то пошло не так</h1></div></section>');
         }
-        if ($api && $response->kind !== 'json') {
-            Logger::log('error', 'module.route_failed', ['module' => $name, 'path' => $path, 'error' => 'an api route answers only with JSON']);
+        if (($api && $response->kind !== 'json' && !($route['raw'] && $response->kind === 'text')) || (!$api && $response->kind === 'text')) {
+            Logger::log('error', 'module.route_failed', ['module' => $name, 'path' => $path, 'error' => $api ? 'an api route answers only with JSON (text and XML need "raw")' : 'text() is for routes declared "raw"']);
             self::moduleFail($route, 500, 'Ошибка', '');
         }
 
@@ -378,6 +384,10 @@ final class Router
         }
         if ($response->kind === 'json') {
             self::moduleSend($route, $status, 'application/json; charset=utf-8', $response->body);
+        }
+        if ($response->kind === 'text') {
+            // Clients of old protocols send the password only after they are asked for it.
+            self::moduleSend($route, $status, $response->title . '; charset=utf-8', $response->body, $status === 401 ? ['WWW-Authenticate' => 'Basic realm="' . $name . '"'] : []);
         }
         self::moduleReply($route, $status, $response->title, $response->body, [], $response->description(), $path, $response->image(), $response->meta());
     }
@@ -411,6 +421,14 @@ final class Router
         if (str_contains($type, 'multipart/form-data') || str_contains($type, 'application/x-www-form-urlencoded')) {
             return $_POST;
         }
+        $raw = self::rawInput($route);
+        $data = $raw === '' ? null : json_decode($raw, true);
+        return is_array($data) ? $data : [];
+    }
+
+    /** Body of a POST to an API address as it was sent, within the limit of the route. @param array<string,mixed> $route */
+    private static function rawInput(array $route): string
+    {
         $limit = (int)$route['max_body_kb'] * 1024;
         if ((int)($_SERVER['CONTENT_LENGTH'] ?? 0) > $limit) {
             self::apiError(413);
@@ -419,8 +437,7 @@ final class Router
         if (strlen($raw) > $limit) {
             self::apiError(413);
         }
-        $data = $raw === '' ? null : json_decode($raw, true);
-        return is_array($data) ? $data : [];
+        return $raw;
     }
 
     /**
@@ -436,7 +453,8 @@ final class Router
             $value = match ($n) {
                 'content-type' => $_SERVER['CONTENT_TYPE'] ?? null,
                 'content-length' => $_SERVER['CONTENT_LENGTH'] ?? null,
-                'authorization' => $_SERVER['HTTP_AUTHORIZATION'] ?? $_SERVER['REDIRECT_HTTP_AUTHORIZATION'] ?? null,
+                'authorization' => $_SERVER['HTTP_AUTHORIZATION'] ?? $_SERVER['REDIRECT_HTTP_AUTHORIZATION']
+                    ?? (isset($_SERVER['PHP_AUTH_USER']) ? 'Basic ' . base64_encode($_SERVER['PHP_AUTH_USER'] . ':' . ($_SERVER['PHP_AUTH_PW'] ?? '')) : null),
                 default => $_SERVER['HTTP_' . strtoupper(str_replace('-', '_', $n))] ?? null,
             };
             if (is_string($value) && $value !== '') {

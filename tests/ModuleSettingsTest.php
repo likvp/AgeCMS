@@ -15,7 +15,7 @@ final class ModuleSettingsTest extends HttpCase
     private function fields(): array
     {
         return [
-            ['key' => 'from_name', 'label' => 'Имя отправителя', 'type' => 'text', 'default' => 'Карат', 'length' => 20, 'help' => 'Видно в письме'],
+            ['key' => 'from_name', 'label' => 'Имя отправителя', 'type' => 'text', 'default' => 'Карат', 'length' => 20, 'help' => 'Видно в письме', 'section' => 'Письма <b>'],
             ['key' => 'batch', 'label' => 'Писем за запуск', 'type' => 'number', 'min' => 1, 'max' => 200, 'default' => 20],
             ['key' => 'enabled', 'label' => 'Включено', 'type' => 'bool'],
             ['key' => 'mode', 'label' => 'Режим', 'type' => 'select', 'options' => ['тест', 'боевой']],
@@ -60,6 +60,7 @@ final class ModuleSettingsTest extends HttpCase
         $this->assertContains('name="f_from_name"', $page);
         $this->assertContains('value="Карат"', $page, 'the default is shown');
         $this->assertContains('Видно в письме', $page);
+        $this->assertContains('<h3 class="f-section">Письма &lt;b&gt;</h3>', $page, 'a section has a heading');
         $this->assertContains('type="password" name="f_api_key"', $page);
         $this->assertContains('<option value="боевой">', $page);
 

@@ -5,7 +5,7 @@ namespace AgeCMS;
 
 /**
  * The answer of a module. A module chooses the status, the page title and body (HTML rendered inside the theme),
- * a JSON document or a redirect, and may set its own cookies. It cannot set other headers: the security headers
+ * a JSON document, text or XML (routes declared "raw") or a redirect, and may set its own cookies. It cannot set other headers: the security headers
  * and the cache policy always come from the core.
  */
 final class ModuleResponse
@@ -40,6 +40,18 @@ final class ModuleResponse
     public static function json(array $data, int $status = 200): self
     {
         return new self('json', $status, '', json_encode($data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PARTIAL_OUTPUT_ON_ERROR));
+    }
+
+    /** Types of text(). HTML is not among them: such an answer never runs in a browser. */
+    public const TEXT_TYPES = ['text/plain', 'application/xml', 'text/csv'];
+
+    /** Plain text, XML or CSV, only for a route that declared "raw" (an exchange with 1C, a price feed). */
+    public static function text(string $body, int $status = 200, string $type = 'text/plain'): self
+    {
+        if (!in_array($type, self::TEXT_TYPES, true)) {
+            throw new AgeCMSException('text() sends ' . implode(', ', self::TEXT_TYPES));
+        }
+        return new self('text', $status, $type, $body);
     }
 
     /** $to is an address on this site, such as "/kabinet". */

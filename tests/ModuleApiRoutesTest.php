@@ -202,6 +202,28 @@ final class ModuleApiRoutesTest extends HttpCase
 
     // 5. The manifest.
 
+    /** "raw": old protocols (1C, price feeds) send a file as the body and wait for text or XML. */
+    public function testARawAddressTakesTheBodyAsItIsAndAnswersWithText(): void
+    {
+        $this->boot();
+        ModuleFixture::make('api_raw', [['path' => '/api/api_raw/raw', 'methods' => ['GET', 'POST'], 'api' => true, 'raw' => true, 'headers' => ['authorization'], 'max_body_kb' => 2], ['path' => '/api/api_raw/text', 'methods' => ['GET'], 'api' => true]]);
+        $post = fn(string $body, string $type = 'application/octet-stream', string $query = ''): array => $this->http('POST', '/api/api_raw/raw' . $query, $body, ['Content-Type' => $type, 'Cookie' => 'api_raw_sid=s9; other_sid=no', 'Authorization' => 'Basic YTpi']);
+        $r = $post("\x00<a>&'");
+        $this->assertSame(200, $r['status'], $r['body']);
+        $this->assertSame("6|\x00<a>&'|0|s9|Basic YTpi", $r['body']);
+        $this->assertSame('text/plain; charset=utf-8', strtolower($r['headers']['content-type']));
+        $this->assertSame('nosniff', $r['headers']['x-content-type-options']);
+        $this->assertContains('{"a":1}', $post('{"a":1}', 'application/json')['body'], 'JSON is not parsed either');
+        $this->assertContains('application/xml', $post('x', 'text/xml', '?xml=1')['headers']['content-type']);
+        $denied = $post('x', 'text/xml', '?s=401');
+        $this->assertSame([401, 'Basic realm="api_raw"'], [$denied['status'], $denied['headers']['www-authenticate'] ?? '']);
+        $this->assertSame(false, isset($r['headers']['www-authenticate']));
+        $this->assertSame(413, $post(str_repeat('x', 2049))['status']);
+        $this->assertSame(500, $post('x', 'text/xml', '?html=1')['status'], 'a page is not an answer of an api address');
+        $this->assertSame(500, $this->http('GET', '/api/api_raw/text')['status'], 'text only where "raw" is declared');
+        $this->assertThrows(\AgeCMS\AgeCMSException::class, fn() => \AgeCMS\ModuleResponse::text('x', 200, 'text/html'));
+    }
+
     public function testWrongApiDeclarationsBlockTheModule(): void
     {
         $this->freshSite();
@@ -220,6 +242,9 @@ final class ModuleApiRoutesTest extends HttpCase
             'api_hn' => [['path' => '/api/api-hn', 'headers' => ['authorization']], 'only go with an api route'],
             'api_mb' => [['path' => '/api/api-mb', 'max_body_kb' => 10], 'only goes with an api route'],
             'api_mx' => [['path' => '/api/api-mx', 'api' => true, 'max_body_kb' => 5000], 'max_body_kb is 1..1024'],
+            'api_rn' => [['path' => '/api-rn', 'raw' => true], 'raw is true or false'],
+            'api_rb' => [['path' => '/api/api-rb', 'api' => true, 'raw' => true, 'max_body_kb' => 16385], 'max_body_kb is 1..16384'],
+            'api_rl' => [['path' => '/api/api-rl', 'api' => true, 'rate' => ['limit' => 601, 'window' => 60]], 'limit 1..600'],
             'api_mz' => [['path' => '/api/api-mz', 'api' => true, 'max_body_kb' => 0], 'max_body_kb is 1..1024'],
         ];
         foreach ($cases as $name => [$route, $reason]) {

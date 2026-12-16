@@ -9,18 +9,19 @@ namespace AgeCMS;
  *   "settings": [{"key": "from_name", "label": "Имя отправителя", "type": "text", "default": "Карат"},
  *                {"key": "batch", "label": "Писем за запуск", "type": "number", "min": 1, "max": 200, "default": 20},
  *                {"key": "smtp_pass", "label": "Пароль", "type": "secret"}]
+ * "section" on a field puts a heading above it: the form of a module with many settings reads in parts.
  * Types: text, textarea, number, bool, select (with "options"), secret. Values are checked against the declaration
  * before they are saved and are kept in data/config.php (mode 0600) under module_settings.<module>.<key>, next to the
  * other secrets and never in the database or the page output. A module reads its own with ModuleSettings::get().
  */
 final class ModuleSettings
 {
-    private const MAX_FIELDS = 30;
+    private const MAX_FIELDS = 60;
     private const TYPES = ['text', 'textarea', 'number', 'bool', 'select', 'secret'];
 
     /**
      * @param array<string,mixed> $manifest
-     * @return list<array{key:string,label:string,type:string,default:mixed,help:string,options:list<string>,min:int,max:int,length:int}>
+     * @return list<array{key:string,label:string,type:string,default:mixed,help:string,options:list<string>,min:int,max:int,length:int,section:string}>
      */
     public static function parse(array $manifest): array
     {
@@ -31,7 +32,7 @@ final class ModuleSettings
         $fields = [];
         $seen = [];
         foreach ($declared as $i => $f) {
-            if (!is_array($f) || array_diff(array_keys($f), ['key', 'label', 'type', 'default', 'help', 'options', 'min', 'max', 'length']) !== [] || !isset($f['key'], $f['label'], $f['type'])) {
+            if (!is_array($f) || array_diff(array_keys($f), ['key', 'label', 'type', 'default', 'help', 'options', 'min', 'max', 'length', 'section']) !== [] || !isset($f['key'], $f['label'], $f['type'])) {
                 throw new AgeCMSException("settings[{$i}]: key, label and type are required, unknown fields are not allowed");
             }
             if (!is_string($f['key']) || preg_match('/^[a-z][a-z0-9_]{0,39}$/', $f['key']) !== 1 || isset($seen[$f['key']])) {
@@ -44,6 +45,10 @@ final class ModuleSettings
             $type = $f['type'];
             if (!is_string($type) || !in_array($type, self::TYPES, true)) {
                 throw new AgeCMSException("settings[{$i}]: type is one of " . implode(', ', self::TYPES));
+            }
+            $section = $f['section'] ?? '';
+            if (!is_string($section) || mb_strlen($section) > 80 || preg_match('/[\x00-\x1f\x7f]/', $section) === 1) {
+                throw new AgeCMSException("settings[{$i}]: section is a heading up to 80 characters");
             }
             $help = $f['help'] ?? '';
             if (!is_string($help) || mb_strlen($help) > 300) {
@@ -79,7 +84,7 @@ final class ModuleSettings
             if (!$ok) {
                 throw new AgeCMSException("settings[{$i}]: default does not fit the type" . ($type === 'secret' ? ' (a secret has no default)' : ''));
             }
-            $fields[] = ['key' => $f['key'], 'label' => trim($f['label']), 'type' => $type, 'default' => $default, 'help' => $help, 'options' => array_values($options), 'min' => (int)$min, 'max' => (int)$max, 'length' => $length];
+            $fields[] = ['key' => $f['key'], 'label' => trim($f['label']), 'type' => $type, 'default' => $default, 'help' => $help, 'options' => array_values($options), 'min' => (int)$min, 'max' => (int)$max, 'length' => $length, 'section' => trim($section)];
         }
         return $fields;
     }

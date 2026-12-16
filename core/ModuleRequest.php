@@ -15,6 +15,7 @@ final class ModuleRequest
      * @param array<string,string> $headers request headers the manifest asked for ("headers" of an API route), names in lower case
      * @param bool $poll an admin page asked by data-ag-poll / data-ag-step of admin.js: the core sends an HTML answer as a bare
      *                   fragment (no admin menu around it), so the module may answer with just the part that changes
+     * @param string $raw the body as it was sent, only on a route that declared "raw" ($body is empty there); never trust it
      */
     public function __construct(
         public readonly string $module,
@@ -28,6 +29,7 @@ final class ModuleRequest
         public readonly array $files = [],
         public readonly bool $poll = false,
         public readonly array $headers = [],
+        public readonly string $raw = '',
     ) {
     }
 

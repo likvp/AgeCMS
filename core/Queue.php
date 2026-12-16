@@ -201,7 +201,7 @@ final class Queue
     {
         $cutoff = time() - 86400;
         foreach (glob(self::dir() . '/done/*.json') ?: [] as $f) {
-            if (filemtime($f) < $cutoff) {
+            if (@filemtime($f) < $cutoff) { // another process may have just removed it
                 @unlink($f);
             }
         }

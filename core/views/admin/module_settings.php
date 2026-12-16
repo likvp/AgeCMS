@@ -26,6 +26,7 @@ $title = (string)($info['manifest']['title'] ?? $name);
             $value = ModuleSettings::get($name, $key);
             $field = 'f_' . $key;
         ?>
+            <?php if ($f['section'] !== ''): ?><h3 class="f-section"><?= h($f['section']) ?></h3><?php endif; ?>
             <?php if ($f['type'] === 'bool'): ?>
                 <div class="f"><label class="chk"><input type="checkbox" name="<?= h($field) ?>" value="1"<?= $value === true ? ' checked' : '' ?>><span><?= h($f['label']) ?><?php if ($f['help'] !== ''): ?> <small><?= h($f['help']) ?></small><?php endif; ?></span></label></div>
             <?php elseif ($f['type'] === 'secret'): ?>

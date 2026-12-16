@@ -67,6 +67,9 @@ PHP;
             "/{$name}/noindeximg" => ModuleResponse::html('Скрытая', '<p>p</p>')->withImage('https://cdn.example.com/a.jpg'),
             "/{$name}/photo", "/{$name}/nophoto" => self::photo($request),
             "/api/{$name}/echo" => ModuleResponse::json(['method' => $request->method, 'body' => $request->body, 'auth' => $request->header('Authorization'), 'hook' => $request->header('x-hook'), 'other' => $request->header('x-other'), 'cookie' => $request->header('cookie'), 'cookies' => $request->cookies, 'query' => $request->query, 'files' => count($request->files)]),
+            "/api/{$name}/raw" => isset($request->query['html']) ? ModuleResponse::html('x', '<p>x</p>')
+                : ModuleResponse::text(strlen($request->raw) . '|' . substr($request->raw, 0, 40) . '|' . count($request->body) . '|' . $request->cookie('sid') . '|' . $request->header('authorization'), (int)($request->query['s'] ?? 200), isset($request->query['xml']) ? 'application/xml' : 'text/plain'),
+            "/api/{$name}/text" => ModuleResponse::text('x'),
             "/api/{$name}/cookie" => ModuleResponse::json(['ok' => true])->withCookie('sid', 'x', 60),
             "/api/{$name}/html" => ModuleResponse::html('Страница', '<p>html</p>'),
             "/api/{$name}/go" => ModuleResponse::redirect("/{$name}/hello"),

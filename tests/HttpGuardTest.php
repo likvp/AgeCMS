@@ -46,6 +46,10 @@ final class HttpGuardTest extends TestCase
         $this->freshSite();
         $this->assertSame(null, Http::postJson('https://127.0.0.1/hook', ['a' => 1]));
         $this->assertSame(null, Http::get('https://10.0.0.1/'));
+        $this->assertSame(null, Http::send('POST', 'https://127.0.0.1/', [], '{}'));
+        $this->assertSame(null, Http::send('GET', 'http://8.8.8.8/'), 'https only');
+        $this->assertSame(null, Http::send('GET', 'https://8.8.8.8/', ["X-A: 1\r\nX-B: 2"]), 'a header cannot bring another one');
+        $this->assertSame(null, Http::send('TRACE', 'https://8.8.8.8/'));
         $this->assertContains('http.refused', (string)file_get_contents(AGECMS_DATA . '/logs/mcp_agent.json'));
     }
 
