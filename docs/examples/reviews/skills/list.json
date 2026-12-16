@@ -1,0 +1,6 @@
+{
+    "name": "list",
+    "description": "Latest reviews of visitors. approved=false returns those that wait for a decision.",
+    "permission": "content.read",
+    "inputSchema": {"type": "object", "properties": {"approved": {"type": "boolean"}}, "additionalProperties": false}
+}

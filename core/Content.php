@@ -302,7 +302,8 @@ final class Content
 
             return [
                 'slug' => $newSlug, 'old_slug' => $slug, 'revision_id' => $revisionId, 'changed' => true, 'tags' => $tags,
-                'ping' => (int)$before['is_published'] === 1 && (int)$before['is_noindex'] === 0,
+                // The old address answers with a redirect now: search engines should learn about both.
+                'ping' => self::inSearch($before) ? [$slug, $newSlug] : [],
             ];
         });
     }
@@ -331,7 +332,7 @@ final class Content
 
             $revisionId = Revisions::record($pdo, $slug, $actor, self::DELETE_DESC, $before, []);
             Pages::delete($pdo, $slug);
-            return ['slug' => $slug, 'revision_id' => $revisionId, 'changed' => true, 'tags' => array_merge(['page:' . $slug], self::childrenTags($before)), 'ping' => false];
+            return ['slug' => $slug, 'revision_id' => $revisionId, 'changed' => true, 'tags' => array_merge(['page:' . $slug], self::childrenTags($before)), 'ping' => self::inSearch($before) ? [$slug] : []];
         });
     }
 
@@ -360,7 +361,7 @@ final class Content
             if (!CircuitBreaker::rollbackAllowed($pdo, $actor, $session)) {
                 throw new ForbiddenException("Undoing session {$session} was not allowed: call CircuitBreaker::allowRollback() first");
             }
-            $out = ['deleted' => [], 'missing' => [], 'kept' => [], 'tags' => []];
+            $out = ['deleted' => [], 'missing' => [], 'kept' => [], 'tags' => [], 'ping' => []];
             foreach ($slugs as $slug) {
                 if ($slug === 'index') {
                     $out['kept'][$slug] = 'главная страница не удаляется';
@@ -395,18 +396,22 @@ final class Content
                 Revisions::record($pdo, $slug, $actor, self::DELETE_DESC, $before, []);
                 Pages::delete($pdo, $slug);
                 $out['deleted'][] = $slug;
+                if (self::inSearch($before)) {
+                    $out['ping'][] = $slug;
+                }
                 array_push($out['tags'], 'page:' . $slug, ...self::childrenTags($before));
             }
             return $out;
         });
         if ($result['deleted'] !== []) {
             Cache::invalidate(array_values(array_unique($result['tags'])));
+            array_map(Seo::queuePing(...), $result['ping']);
             foreach ($result['deleted'] as $slug) {
                 EventBus::trigger('content.changed', ['slug' => $slug, 'revision_id' => null, 'actor' => $actor->name]);
             }
         }
         Logger::log('info', 'circuit_breaker.session_rollback', ['actor' => $actor->name, 'session' => $session, 'deleted' => count($result['deleted']), 'kept' => count($result['kept'])]);
-        unset($result['tags']);
+        unset($result['tags'], $result['ping']);
         return $result;
     }
 
@@ -460,7 +465,7 @@ final class Content
             } catch (\Throwable $e) {
                 Logger::log('warning', 'copy.collect_failed', ['error' => $e->getMessage()]);
             }
-            return ['slug' => $slug, 'revision_id' => $revisionId, 'changed' => true, 'tags' => [], 'ping' => false];
+            return ['slug' => $slug, 'revision_id' => $revisionId, 'changed' => true, 'tags' => [], 'ping' => []];
         });
     }
 
@@ -530,11 +535,11 @@ final class Content
                 $put->execute([$from, $to, $now]);
             }
             if ($added + $updated === 0) {
-                return ['slug' => Audit::REDIRECTS, 'revision_id' => null, 'changed' => false, 'tags' => [], 'ping' => false, 'added' => 0, 'updated' => 0, 'unchanged' => $unchanged];
+                return ['slug' => Audit::REDIRECTS, 'revision_id' => null, 'changed' => false, 'tags' => [], 'ping' => [], 'added' => 0, 'updated' => 0, 'unchanged' => $unchanged];
             }
             $sample = implode(', ', array_slice(array_map(static fn(string $f, string $t): string => $f . ' -> ' . $t, array_keys($clean), $clean), 0, 3));
             $revisionId = Revisions::mark($pdo, Audit::REDIRECTS, $actor, "Редиректы: добавлено {$added}, изменено {$updated}" . ($sample !== '' ? " ({$sample}" . (count($clean) > 3 ? ', ...' : '') . ')' : ''));
-            return ['slug' => Audit::REDIRECTS, 'revision_id' => $revisionId, 'changed' => true, 'tags' => [], 'ping' => false, 'added' => $added, 'updated' => $updated, 'unchanged' => $unchanged];
+            return ['slug' => Audit::REDIRECTS, 'revision_id' => $revisionId, 'changed' => true, 'tags' => [], 'ping' => [], 'added' => $added, 'updated' => $updated, 'unchanged' => $unchanged];
         });
     }
 
@@ -573,10 +578,10 @@ final class Content
                 }
             }
             if ($removed === []) {
-                return ['slug' => Audit::REDIRECTS, 'revision_id' => null, 'changed' => false, 'tags' => [], 'ping' => false, 'removed' => 0, 'missing' => $missing];
+                return ['slug' => Audit::REDIRECTS, 'revision_id' => null, 'changed' => false, 'tags' => [], 'ping' => [], 'removed' => 0, 'missing' => $missing];
             }
             $revisionId = Revisions::mark($pdo, Audit::REDIRECTS, $actor, 'Редиректы: удалено ' . count($removed) . ' (' . implode(', ', array_slice($removed, 0, 3)) . (count($removed) > 3 ? ', ...' : '') . ')');
-            return ['slug' => Audit::REDIRECTS, 'revision_id' => $revisionId, 'changed' => true, 'tags' => [], 'ping' => false, 'removed' => count($removed), 'missing' => $missing];
+            return ['slug' => Audit::REDIRECTS, 'revision_id' => $revisionId, 'changed' => true, 'tags' => [], 'ping' => [], 'removed' => count($removed), 'missing' => $missing];
         });
     }
 
@@ -623,7 +628,7 @@ final class Content
                 $pdo->prepare('INSERT OR REPLACE INTO menus (name, items_json) VALUES (?, ?)')
                     ->execute([$name, json_encode($clean, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)]);
             }
-            return ['slug' => $key, 'revision_id' => $revisionId, 'changed' => $revisionId !== null, 'tags' => ['menu:' . $name], 'ping' => false];
+            return ['slug' => $key, 'revision_id' => $revisionId, 'changed' => $revisionId !== null, 'tags' => ['menu:' . $name], 'ping' => []];
         });
     }
 
@@ -660,7 +665,7 @@ final class Content
                     $set->execute([$key, $value]);
                 }
             }
-            return ['slug' => '@settings', 'revision_id' => $revisionId, 'changed' => $revisionId !== null, 'tags' => ['settings'], 'ping' => false];
+            return ['slug' => '@settings', 'revision_id' => $revisionId, 'changed' => $revisionId !== null, 'tags' => ['settings'], 'ping' => []];
         });
     }
 
@@ -689,8 +694,8 @@ final class Content
         if ($result['changed']) {
             Cache::invalidate($result['tags']);
             EventBus::trigger('content.changed', ['slug' => $result['slug'], 'revision_id' => $result['revision_id'], 'actor' => $actor->name]);
-            if ($result['ping']) {
-                Seo::queuePing($result['slug']);
+            foreach ($result['ping'] as $address) {
+                Seo::queuePing($address);
             }
         }
         unset($result['tags'], $result['ping']);
@@ -709,7 +714,7 @@ final class Content
 
         $revisionId = Revisions::record($pdo, $slug, $actor, $description, $before, $after);
         if ($revisionId === null) {
-            return ['slug' => $slug, 'revision_id' => null, 'changed' => false, 'tags' => [], 'ping' => false];
+            return ['slug' => $slug, 'revision_id' => null, 'changed' => false, 'tags' => [], 'ping' => []];
         }
         Pages::save($pdo, $slug, $after, $isNew);
 
@@ -719,8 +724,15 @@ final class Content
             'revision_id' => $revisionId,
             'changed' => true,
             'tags' => $tags,
-            'ping' => (int)$after['is_published'] === 1 && (int)$after['is_noindex'] === 0,
+            // A page that was in search and is hidden now is news too: without it the engines would keep showing it.
+            'ping' => self::inSearch($after) || self::inSearch($before) ? [$slug] : [],
         ];
+    }
+
+    /** @param array<string,mixed> $doc */
+    private static function inSearch(array $doc): bool
+    {
+        return (int)($doc['is_published'] ?? 0) === 1 && (int)($doc['is_noindex'] ?? 0) === 0;
     }
 
     /**

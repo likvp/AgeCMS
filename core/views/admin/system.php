@@ -90,6 +90,8 @@ $envInstallable = array_filter($envMissing, static fn(array $c): bool => \AgeCMS
 
 <?php if ($isAdmin) { require __DIR__ . '/scheduler.php'; } ?>
 
+<?php if ($isAdmin) { require __DIR__ . '/indexnow.php'; } ?>
+
 <?php if ($isAdmin) { require __DIR__ . '/telegram_proxies.php'; } ?>
 
 <?php if ($isAdmin): $frameNow = \AgeCMS\Embedding::sources(); $frameTg = \AgeCMS\Embedding::PRESETS['telegram']; if (array_diff($frameTg, $frameNow) === []) { $frameNow = array_merge(['telegram'], array_diff($frameNow, $frameTg)); } ?>

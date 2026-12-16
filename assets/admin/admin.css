@@ -527,6 +527,7 @@ input[type=file].in:hover::file-selector-button { border-color: var(--muted); }
 .facts dt { color: var(--muted); overflow-wrap: anywhere; }
 .facts dd { margin: 0; text-align: right; overflow-wrap: anywhere; }
 * + .facts { margin-top: 16px; }
+.facts + form { margin-top: 18px; }
 .tbl.params th { width: 1%; padding-right: 10px; vertical-align: baseline; }
 .tbl.params td { vertical-align: baseline; overflow-wrap: anywhere; }
 .tbl.params tr:last-child th { border-bottom: 0; }

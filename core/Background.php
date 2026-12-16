@@ -22,7 +22,7 @@ final class Background
     public static function pending(): bool
     {
         $dir = Queue::dir();
-        return (glob($dir . '/*.json') ?: []) !== [] || (glob($dir . '/ping/*.json') ?: []) !== [] || (glob($dir . '/rebuild/*.json') ?: []) !== [];
+        return (glob($dir . '/*.json') ?: []) !== [] || IndexNow::due() || (glob($dir . '/rebuild/*.json') ?: []) !== [];
     }
 
     /**

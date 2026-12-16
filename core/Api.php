@@ -150,6 +150,8 @@ final class Api
             // What the web server's PHP lacks (the command-line PHP can differ): an agent that installed the site fixes this list.
             'environment' => ['php' => PHP_VERSION, 'sapi' => PHP_SAPI, 'missing_required' => array_column(array_filter(Installer::checks(), static fn(array $c): bool => !$c['ok'] && $c['level'] === 'required'), 'label'), 'missing_recommended' => array_column(array_filter(Installer::checks(), static fn(array $c): bool => !$c['ok'] && $c['level'] === 'recommended'), 'label')],
             'scheduler' => ['cron' => ['ok' => 'ok', 'warn' => 'silent', 'none' => 'never'][Cron::status()['level']], 'last_run' => Cron::status()['last'], 'tasks' => Scheduler::counts()],
+            // Search engines are told about every saved page by itself: nothing to call. "failing" is for the owner.
+            'indexnow' => ['enabled' => IndexNow::enabled(), 'waiting' => IndexNow::waiting(), 'failing' => IndexNow::state()['fails'] > 0, 'last_ok' => IndexNow::state()['ok_at'] > 0 ? gmdate('Y-m-d\TH:i:s\Z', IndexNow::state()['ok_at']) : null],
             'active_theme' => $theme,
             'pages' => Pages::listing(),
             'settings' => Seo::settings(),

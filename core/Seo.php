@@ -4,7 +4,7 @@ declare(strict_types=1);
 namespace AgeCMS;
 
 /**
- * Meta tags, JSON-LD, sitemap, robots.txt, llms.txt and IndexNow.
+ * Meta tags, JSON-LD, sitemap, robots.txt and llms.txt (IndexNow has a class of its own).
  * Every absolute URL is built from the configured site_url, never from the Host header.
  */
 final class Seo
@@ -268,66 +268,26 @@ final class Seo
         return $out;
     }
 
-    /** Remembers that a page changed, the ping itself is sent after the response by flushPings(). */
+    /** Tells search engines that a page changed; the request goes out after the response, see IndexNow. */
     public static function queuePing(string $slug): void
     {
-        self::queueUrl(self::url($slug));
+        IndexNow::queue(self::url($slug));
     }
 
     /** Same for a full address (used for the addresses of modules, see ModuleSitemap::ping). */
     public static function queueUrl(string $url): void
     {
-        if (!self::indexNowEnabled()) {
-            return;
-        }
-        $dir = Queue::dir() . '/ping';
-        if (!is_dir($dir) && !@mkdir($dir, 0700, true) && !is_dir($dir)) {
-            return;
-        }
-        @file_put_contents($dir . '/' . (int)(microtime(true) * 1000000) . '-' . bin2hex(random_bytes(3)) . '.json', json_encode(['url' => $url]));
+        IndexNow::queue($url);
     }
 
     public static function indexNowEnabled(): bool
     {
-        $site = self::siteUrl();
-        $host = (string)parse_url($site, PHP_URL_HOST);
-        return (bool)Config::get('indexnow', true)
-            && Config::get('indexnow_key', '') !== ''
-            && str_starts_with($site, 'https://')
-            && !in_array($host, ['localhost', '127.0.0.1'], true)
-            && !str_ends_with($host, '.localhost')
-            && !str_ends_with($host, '.test');
+        return IndexNow::enabled();
     }
 
-    /** Sends queued URLs to IndexNow in one request. @return int URLs sent */
+    /** @return int addresses the search engines took */
     public static function flushPings(): int
     {
-        $files = glob(Queue::dir() . '/ping/*.json') ?: [];
-        if ($files === []) {
-            return 0;
-        }
-        $urls = [];
-        foreach (array_slice($files, 0, 500) as $file) {
-            $data = json_decode((string)@file_get_contents($file), true);
-            if (is_array($data) && isset($data['url'])) {
-                $urls[(string)$data['url']] = true;
-            }
-            @unlink($file);
-        }
-        if ($urls === [] || !self::indexNowEnabled()) {
-            return 0;
-        }
-        $key = (string)Config::get('indexnow_key');
-        $result = Http::postJson('https://api.indexnow.org/indexnow', [
-            'host' => (string)parse_url(self::siteUrl(), PHP_URL_HOST),
-            'key' => $key,
-            'keyLocation' => self::siteUrl() . '/' . $key . '.txt',
-            'urlList' => array_slice(array_keys($urls), 0, 100),
-        ]);
-        if ($result === null || $result['status'] >= 300) {
-            Logger::log('warning', 'indexnow.failed', ['status' => $result['status'] ?? null]);
-            return 0;
-        }
-        return count($urls);
+        return IndexNow::flush();
     }
 }

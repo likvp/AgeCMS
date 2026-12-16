@@ -6,7 +6,7 @@ declare(strict_types=1);
 // Content changes go through the same queue and the same validation as the agent API.
 require __DIR__ . '/../core/bootstrap.php';
 
-use AgeCMS\{AgeCMSException, AntiSpam, Audit, Auth, Backup, Background, Cache, CircuitBreaker, Config, Cron, Database, ForbiddenException, Installer, Mailer, Media, ModuleInstaller, Pages, Queue, Embedding, Scheduler, Security, Seo, ServerSetup, SkillRegistry, Slug, TelegramProxies, Tokens, Updater, Updates};
+use AgeCMS\{AgeCMSException, AntiSpam, Audit, Auth, Backup, Background, Cache, CircuitBreaker, Config, Cron, Database, ForbiddenException, Installer, Mailer, Media, ModuleInstaller, Pages, Queue, Embedding, IndexNow, Scheduler, Security, Seo, ServerSetup, SkillRegistry, Slug, TelegramProxies, Tokens, Updater, Updates};
 
 header('Cache-Control: no-store');
 foreach (require __DIR__ . '/../core/security-headers.php' as $name => $value) {
@@ -401,6 +401,25 @@ try {
                     Config::set('security.frame_ancestors', $parsed['sources']);
                     Audit::record(Audit::SYSTEM, $parsed['sources'] === [] ? 'Показ сайта во фрейме чужих сайтов выключен' : 'Показ сайта во фрейме разрешён: ' . implode(' ', $parsed['sources']));
                     $flash = $parsed['sources'] === [] ? 'Показ сайта во фрейме выключен' : 'Список сайтов для фрейма сохранён';
+                    $section = 'system';
+                    break;
+                case 'indexnow_save':
+                    Security::requirePermission($actor, 'system.manage');
+                    $on = isset($_POST['indexnow']);
+                    IndexNow::switch($on);
+                    Audit::record(Audit::SYSTEM, $on ? 'IndexNow включён: поисковики узнают об изменениях страниц сразу' : 'IndexNow выключен');
+                    $flash = $on ? 'IndexNow включён' : 'IndexNow выключен: поисковики узнают об изменениях при обычном обходе';
+                    $section = 'system';
+                    break;
+                case 'indexnow_all':
+                    Security::requirePermission($actor, 'system.manage');
+                    if (IndexNow::enabled() && ($keyProblem = IndexNow::checkKey()) !== '') {
+                        throw new AgeCMSException('Не отправлено: ' . $keyProblem);
+                    }
+                    $queued = IndexNow::queueAll();
+                    $sent = IndexNow::flush();
+                    Audit::record(Audit::SYSTEM, 'IndexNow: отправлен весь сайт, адресов ' . $queued);
+                    $flash = $sent > 0 ? 'Поисковики приняли адресов: ' . $sent . ($queued > $sent ? ' из ' . $queued . ', остальные уйдут сами' : '') : 'Адресов в очереди: ' . $queued . '. Сейчас поисковики их не приняли, сайт повторит сам';
                     $section = 'system';
                     break;
                 case 'tg_proxy_add':

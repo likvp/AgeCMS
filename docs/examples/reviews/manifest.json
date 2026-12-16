@@ -1,0 +1,17 @@
+{
+    "name": "reviews",
+    "version": "1.0.0",
+    "title": "Отзывы",
+    "entry": "Module.php",
+    "class": "AgeCMS\\Modules\\Reviews\\Module",
+    "routes": [
+        {"path": "/otzyvy", "methods": ["GET"], "cache": "public", "max_age": 300, "indexable": true},
+        {"path": "/otzyvy/novyj", "methods": ["GET", "POST"], "rate": {"limit": 5, "window": 600}}
+    ],
+    "admin": [
+        {"path": "/", "title": "Отзывы", "permission": "content.write", "methods": ["GET", "POST"]}
+    ],
+    "settings": [
+        {"key": "per_page", "label": "Отзывов на странице", "type": "number", "min": 5, "max": 100, "default": 30}
+    ]
+}

@@ -1,0 +1,6 @@
+{
+    "name": "approve",
+    "description": "Publish a review by its id, see reviews__list.",
+    "permission": "content.write",
+    "inputSchema": {"type": "object", "properties": {"id": {"type": "integer"}}, "required": ["id"], "additionalProperties": false}
+}
