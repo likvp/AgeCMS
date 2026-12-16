@@ -1,26 +1,26 @@
 {
-    "version": "1.16.0",
+    "version": "1.17.0",
     "date": "2026-12-16",
-    "notes": "Магазин в комплекте: модуль shop_b2b. Каталог с вариантами, наборами и остатками по складам, корзина и заказ без регистрации, личный кабинет со скидкой, бонусами и приглашениями, оптовые цены и прайс, оплата через ЮKassa (карта, СБП, чеки, предоплата), доставка СДЭК, Почтой России, Яндексом, Достависта и DPD, обмен с 1С и МойСклад, фид YML, инструменты для ИИ-агента. По умолчанию выключен: «Настройки», вкладка «Дополнительно». На сайт, который обновляется кнопкой, модуль ставится архивом agecms-shop_b2b.zip с этой страницы: «Система», «Загрузить модуль». ЮKassa, 1С, МойСклад, Достависта и DPD проверены тестами по документации служб, перед открытием магазина сделайте пробный платёж и обмен. Для разработчиков: адреса модулей с телом как есть и ответом XML или текстом, Http::send, группы в настройках модуля. Схема базы ядра та же.",
+    "notes": "IndexNow: Яндекс, Bing и другие поисковики узнают о каждой правке сразу и без настройки. Теперь сообщаем и об удалённых, скрытых и переименованных страницах. Если служба не ответила, адреса не пропадают: сайт повторит отправку позже. В разделе «Система» видно, когда ушла последняя отправка и что ответили, там же выключатель, проверка ключа и отправка всего сайта; из консоли то же делает bin/indexnow.php. Google протокол IndexNow не поддерживает, для него остаётся карта сайта. Для разработчиков и агентов: каталог модулей и законченная заготовка своего модуля на GitHub (docs/examples/reviews). Схема базы та же.",
     "url": "",
-    "package": "agecms-1.16.0.json.gz",
-    "sha256": "a64f63fc59a5e48bced28cfd43e1c26c88225b03acaf2e888f78b0deb731ee34",
-    "size": 650875,
+    "package": "agecms-1.17.0.json.gz",
+    "sha256": "3102621a153530e9dd44234d063bf7c94b8997a83cf6a903de9ed602b286a334",
+    "size": 660082,
     "signature": {
         "alg": "ed25519",
         "key_id": "agecms-2026",
-        "sig": "BkGGH8jtzOADMjtxgdgFZerWBsZ5RHTrQv5gIPVImQEu+kGL5A67fNtv0d++QqvbrDBY6WW2U2tF3H1/xqoMAQ=="
+        "sig": "FvRf2yDmyfuDeeG6zAt3ozAQ03aYt455J4YMnSN+fnEJkY1yxxY9fMGZeyXt4pC3fzWNYDrxqU0DIoTdwH9rBA=="
     },
     "signatures": [
         {
             "alg": "ed25519",
             "key_id": "agecms-2026",
-            "sig": "BkGGH8jtzOADMjtxgdgFZerWBsZ5RHTrQv5gIPVImQEu+kGL5A67fNtv0d++QqvbrDBY6WW2U2tF3H1/xqoMAQ=="
+            "sig": "FvRf2yDmyfuDeeG6zAt3ozAQ03aYt455J4YMnSN+fnEJkY1yxxY9fMGZeyXt4pC3fzWNYDrxqU0DIoTdwH9rBA=="
         },
         {
             "alg": "ecdsa-p256-sha256",
             "key_id": "agecms-2026-p256",
-            "sig": "MEUCIDT5S5QD0wMC/Mbwlhnz8KsjclljdBWEBuw3X39Sv5PqAiEAgzwFh1xVxGQ4Z4caV7ohsa6RVcRg5vmgGhODZFLGS4U="
+            "sig": "MEUCIQCWGo7AdJci7zhiHNuRe6YTyOt/k63lrgvK/y17m7HyxgIgHoVBPuzZhhLxNX1uOl4v+DKTdiRhNebcVa0SfKYaGEE="
         }
     ]
 }
