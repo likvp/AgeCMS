@@ -24,6 +24,7 @@ final class OptionalModulesTest extends HttpCase
     {
         $this->freshSite();
         $this->assertSame('disabled', $this->status());
+        $this->assertSame('disabled', SkillRegistry::modules()['shop_b2b']['status'], 'the shop waits for the owner too');
         $this->assertSame('ok', SkillRegistry::modules()['telegram_leads']['status'], 'other modules work at once');
         $this->assertSame([], array_filter(SkillRegistry::skills(), static fn(array $s): bool => $s['module'] === 'importer'));
 

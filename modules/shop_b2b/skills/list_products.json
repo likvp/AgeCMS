@@ -1,0 +1,6 @@
+{
+    "name": "list_products",
+    "description": "Products on sale, 50 per page: sku, title, category, price in roubles, stock, attributes, address on the site. query searches titles and skus; price_group shows prices of a group of clients.",
+    "permission": "content.read",
+    "inputSchema": {"type": "object", "properties": {"query": {"type": "string"}, "price_group": {"type": "string"}, "page": {"type": "integer", "minimum": 1}}, "additionalProperties": false}
+}

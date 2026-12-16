@@ -1,0 +1,6 @@
+{
+    "name": "set_order_status",
+    "description": "Move an order on: new -> confirmed -> shipped -> done. Cancelling returns goods to stock and spent bonuses to the client; money is returned only by a person, with a button in the admin. The buyer gets a letter.",
+    "permission": "content.write",
+    "inputSchema": {"type": "object", "properties": {"order_id": {"type": "integer"}, "status": {"type": "string", "enum": ["confirmed", "shipped", "done", "cancelled"]}}, "additionalProperties": false, "required": ["order_id", "status"]}
+}

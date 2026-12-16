@@ -74,6 +74,37 @@ h3 { font-size: 1.2rem; }
 .form-status { min-height: 1.4em; margin: 0; color: var(--muted); }
 .form-status.error { color: #d63031; }
 
+/* Pages of the shop module (shop_b2b): everything under .shop, forms of a theme are not touched. */
+.shop .crumbs { margin: 0 0 12px; color: var(--muted); font-size: 0.92rem; }
+.shop .chips { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; padding: 0; margin: 0 0 24px; }
+.shop .chips a { display: block; padding: 8px 16px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: inherit; text-decoration: none; }
+.shop .chips a:hover { border-color: var(--accent); }
+.shop .card img { aspect-ratio: 4 / 3; object-fit: contain; background: #fff; }
+.shop .card-body { flex: 1; }
+.shop .card-body .card-text { margin-top: auto; }
+.shop .product { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 24px 40px; align-items: start; }
+.shop .product h1 { margin-top: 0; }
+.shop .product-pic { display: block; width: 100%; max-height: 520px; object-fit: contain; background: #fff; border-radius: var(--radius); }
+.shop .price { font-size: 1.6rem; font-weight: 700; }
+.shop .price + p { color: var(--muted); }
+.shop .qty { width: 7em; }
+.shop td .qty { width: 4.6em; padding: 8px 10px; }
+.shop h2 { margin: 32px 0 12px; }
+@media (max-width: 600px) { .shop .rich th, .shop .rich td { padding: 8px; font-size: 0.92rem; } }
+.shop fieldset { display: grid; gap: 10px; min-width: 0; margin: 0; padding: 16px 18px 18px; border: 1px solid var(--line); border-radius: var(--radius); }
+.shop legend { padding: 0 8px; font-weight: 700; }
+.shop .choice { display: flex; gap: 10px; align-items: flex-start; cursor: pointer; }
+.shop .choice input { flex: none; width: 18px; height: 18px; margin: 3px 0 0; padding: 0; accent-color: var(--accent); }
+.shop .choice-more { margin-left: 28px; }
+.shop select { width: 100%; max-width: 100%; font: inherit; color: inherit; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; }
+.shop .rich table { display: table; width: 100%; }
+.shop .scroll { overflow-x: auto; }
+.shop .actions { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin: 20px 0; }
+.shop .actions form { margin: 0; }
+.shop [role="alert"] { padding: 12px 16px; border: 1px solid #d63031; border-radius: 12px; }
+.shop small[role="alert"] { display: inline-block; padding: 2px 8px; }
+.shop code { overflow-wrap: anywhere; }
+
 .search-form { display: flex; gap: 10px; margin-bottom: 24px; }
 .search-form input { flex: 1; font: inherit; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); color: inherit; }
 .results { list-style: none; padding: 0; margin: 0; }

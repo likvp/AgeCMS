@@ -1,0 +1,6 @@
+{
+    "name": "save_products",
+    "description": "Add or update products by sku, up to 500 at once, all or nothing. Prices in roubles, weight in grams. category is a path, \"Clothes / T-shirts\", missing sections are created. attrs: {\"Color\": \"blue\"}. variants_of: the same code on every color and size of one model. prices: price per group of clients, {\"opt\": 900}; a group left out keeps its price, null removes it. kit: {\"sku of a part\": quantity}, its stock is counted from the parts. stocks: {\"Shop on Lenina\": 3}, shown on the page, orders take from stock. Fields left out of an existing product do not change.",
+    "permission": "content.write",
+    "inputSchema": {"type": "object", "properties": {"items": {"type": "array", "maxItems": 500, "items": {"type": "object", "properties": {"sku": {"type": "string"}, "title": {"type": "string"}, "category": {"type": "string"}, "description": {"type": "string"}, "image": {"type": "string"}, "price": {"type": "number"}, "stock": {"type": "integer"}, "weight": {"type": "integer"}, "active": {"type": "boolean"}, "attrs": {"type": "object"}, "variants_of": {"type": "string"}, "prices": {"type": "object"}, "kit": {"type": "object"}, "stocks": {"type": "object"}}, "required": ["sku"]}}}, "additionalProperties": false, "required": ["items"]}
+}

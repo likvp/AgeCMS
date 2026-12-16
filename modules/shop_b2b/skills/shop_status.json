@@ -1,0 +1,6 @@
+{
+    "name": "shop_status",
+    "description": "What the shop has and what is still missing: products, new orders, payment and delivery methods that work, accounting system, and todo. Start here.",
+    "permission": "content.read",
+    "inputSchema": {"type": "object", "properties": {}, "additionalProperties": false}
+}
